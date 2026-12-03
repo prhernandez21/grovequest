@@ -1,0 +1,2374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>GroveQuest — Whimsical Forest Life RPG</title>
+
+  <!-- iPhone Home Screen Web App (PWA) Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GroveQuest" />
+  <meta name="theme-color" content="#16261D" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            canopy: {
+              950: '#132119',
+              900: '#1B3024',
+              800: '#264232',
+              700: '#355A44',
+              600: '#4A775C',
+              200: '#C9DEC9',
+              100: '#E5EFE5',
+            },
+            parchment: {
+              50: '#FDFBF7',
+              100: '#F7F2E7',
+              200: '#EDE4D1',
+              300: '#DFD1B5',
+            },
+            terracotta: {
+              500: '#C86D51',
+              600: '#B0573C',
+              100: '#F8E7E1',
+            },
+            amberleaf: {
+              400: '#E5A93B',
+              500: '#D49226',
+              600: '#B57617',
+              100: '#FBF1D9',
+            },
+            moss: {
+              500: '#6D8A55',
+              600: '#567041',
+              100: '#EAF1E3',
+            },
+            berry: {
+              500: '#A64D68',
+              600: '#8A3B53',
+              100: '#F6E5EA',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom whimsical forest styling & animations */
+    body {
+      background-color: #16261D;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(74, 119, 92, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 85% 25%, rgba(212, 146, 38, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(200, 109, 81, 0.14) 0%, transparent 50%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .parchment-card {
+      background: linear-gradient(180deg, #FDFBF7 0%, #F7F2E7 100%);
+      border: 1px solid #DFD1B5;
+      box-shadow: 0 10px 28px -8px rgba(12, 24, 17, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .wood-panel {
+      background: linear-gradient(145deg, #1E3528 0%, #15261D 100%);
+      border: 1px solid rgba(201, 222, 201, 0.18);
+      box-shadow: 0 14px 34px -10px rgba(7, 15, 10, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Floating Firefly Canvas */
+    #firefly-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Floating +XP Animation */
+    @keyframes floatUpFade {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 6px) scale(0.85);
+      }
+      20% {
+        opacity: 1;
+        transform: translate(-50%, -8px) scale(1.08);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -54px) scale(1);
+      }
+    }
+
+    .xp-floater {
+      position: fixed;
+      z-index: 100;
+      pointer-events: none;
+      animation: floatUpFade 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      text-shadow: 0 2px 8px rgba(19, 33, 25, 0.45);
+    }
+
+    /* Gentle shimmer on progress bars */
+    .xp-bar-fill {
+      transition: width 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Subtle pulse for newly rolled wildcard */
+    @keyframes leafGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(229, 169, 59, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(229, 169, 59, 0); }
+    }
+    .wildcard-highlight {
+      animation: leafGlow 1.8s ease-in-out 2;
+      border-color: #D49226 !important;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #16261D;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #355A44;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4A775C;
+    }
+
+    /* Whimsical Forest Journey & Character Animations */
+    @keyframes gentleBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes tailWag {
+      0%, 100% { transform: rotate(-6deg); }
+      50% { transform: rotate(8deg); }
+    }
+    @keyframes lanternSway {
+      0%, 100% { transform: rotate(-4deg); }
+      50% { transform: rotate(5deg); }
+    }
+    .avatar-bob {
+      animation: gentleBob 3.2s ease-in-out infinite;
+    }
+    .cat-bob-1 {
+      animation: gentleBob 2.6s ease-in-out infinite 0.3s;
+    }
+    .cat-bob-2 {
+      animation: gentleBob 2.9s ease-in-out infinite 0.8s;
+    }
+    .cat-tail {
+      transform-origin: bottom center;
+      animation: tailWag 2.4s ease-in-out infinite;
+    }
+    .lantern-glow {
+      transform-origin: top center;
+      animation: lanternSway 3.5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="font-sans text-canopy-950 antialiased selection:bg-amberleaf-400/30">
+
+  <!-- Ambient Firefly Particle Layer -->
+  <canvas id="firefly-canvas" aria-hidden="true"></canvas>
+
+  <!-- Main Content Wrapper -->
+  <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Top Botanical Header & Utility Bar -->
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
+      <div class="flex items-center gap-3">
+        <!-- Custom Forest Emblem SVG -->
+        <div class="w-11 h-11 rounded-2xl bg-canopy-800 border border-canopy-600/40 flex items-center justify-center shadow-lg shrink-0">
+          <svg class="w-6 h-6 text-amberleaf-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L8 8h3l-4 6h3l-5 7h14l-5-7h3l-4-6h3L12 2z"/>
+            <path d="M12 21v2"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-serif text-2xl sm:text-3xl font-bold text-parchment-50 tracking-tight">GroveQuest</h1>
+            <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-canopy-800 text-canopy-200 border border-canopy-600/40">Life RPG</span>
+          </div>
+          <p class="text-xs sm:text-sm text-canopy-200/80">Tend your daily grove, gather golden leaves &amp; level up gently.</p>
+        </div>
+      </div>
+
+      <!-- Save / Backup / Reset Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-export" type="button" class="px-3 py-2 rounded-xl bg-canopy-800/90 hover:bg-canopy-700 text-parchment-100 text-xs font-medium border border-canopy-600/40 transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-3.5 h-3.5 text-amberleaf-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          Export Backup
+        </button>
+        <label class="cursor-pointer px-3 py-2 rounded-xl bg-canopy-800/90 hover:bg-canopy-700 text-parchment-100 text-xs font-medium border border-canopy-600/40 transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-3.5 h-3.5 text-canopy-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12"/></svg>
+          Import
+          <input id="input-import" type="file" accept=".json" class="hidden" />
+        </label>
+        <button id="btn-reset-prompt" type="button" class="px-3 py-2 rounded-xl bg-canopy-900/90 hover:bg-terracotta-600/30 text-canopy-200 hover:text-parchment-50 text-xs font-medium border border-canopy-700/50 transition">
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- CHARACTER HUD SECTION -->
+    <section aria-label="Character Overview" class="wood-panel rounded-3xl p-5 sm:p-7 relative overflow-hidden">
+      <!-- Decorative Corner Botanical Fern SVG -->
+      <svg class="absolute -right-6 -top-6 w-44 h-44 text-canopy-600/15 pointer-events-none" viewBox="0 0 120 120" fill="currentColor">
+        <path d="M95,10 C70,25 50,55 42,95 C58,82 75,65 95,10 Z M72,32 C55,35 42,45 32,60 C46,56 59,48 72,32 Z M58,54 C42,58 30,68 22,82 C36,78 48,70 58,54 Z"/>
+      </svg>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center relative z-10">
+        <!-- Character Identity & Overall Level -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+            <!-- Level Crest -->
+            <div class="relative flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-amberleaf-400 to-amberleaf-600 text-canopy-950 shadow-lg border-2 border-parchment-100/70 shrink-0">
+              <div class="text-center">
+                <span class="block text-[10px] font-bold uppercase tracking-widest opacity-80">Level</span>
+                <span id="hud-level" class="font-serif text-2xl sm:text-3xl font-bold leading-none">1</span>
+              </div>
+            </div>
+
+            <!-- Editable Character Name & Subtitle -->
+            <div class="flex-1 min-w-[200px]">
+              <div class="flex items-center gap-2 group">
+                <input
+                  id="character-name-input"
+                  type="text"
+                  value="Forest Wayfarer"
+                  aria-label="Character Name"
+                  maxlength="32"
+                  class="font-serif text-2xl sm:text-3xl font-bold text-parchment-50 bg-transparent border-b border-transparent hover:border-canopy-600 focus:border-amberleaf-400 focus:outline-none transition w-full max-w-xs"
+                />
+                <span class="text-xs text-canopy-200/60 hidden sm:inline">(click to rename)</span>
+              </div>
+              <p id="character-rank-title" class="text-sm text-amberleaf-400 font-medium mt-0.5">Sprout of the Whispering Woods</p>
+            </div>
+          </div>
+
+          <!-- Overall XP Progress Bar -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs sm:text-sm">
+              <span class="text-canopy-200 font-medium">Grove Experience (XP)</span>
+              <span class="font-semibold text-parchment-50">
+                <span id="hud-xp-current">0</span> / <span id="hud-xp-needed">150</span> XP
+                <span class="text-canopy-200/70 font-normal ml-1">(<span id="hud-xp-total">0</span> total)</span>
+              </span>
+            </div>
+            <div class="w-full h-4 bg-canopy-950/90 rounded-full p-0.5 border border-canopy-700/60 overflow-hidden shadow-inner">
+              <div id="hud-xp-bar" class="xp-bar-fill h-full rounded-full bg-gradient-to-r from-canopy-600 via-moss-500 to-amberleaf-400" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Momentum Streak & Golden Leaves Wallet -->
+        <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Momentum Streak Card -->
+          <div class="rounded-2xl bg-canopy-950/75 border border-canopy-700/50 p-4 flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-xs uppercase tracking-wider text-canopy-200/75 font-semibold">Grove Momentum</span>
+                <div class="flex items-baseline gap-1.5 mt-1">
+                  <span id="hud-streak" class="font-serif text-2xl sm:text-3xl font-bold text-parchment-50">0</span>
+                  <span class="text-xs text-canopy-200">days</span>
+                </div>
+              </div>
+              <div class="w-9 h-9 rounded-xl bg-terracotta-500/20 border border-terracotta-500/40 flex items-center justify-center text-terracotta-500">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2c.4 3.2-1.2 5.3-3 7.2C7.3 11 6 12.8 6 15.5 6 19.1 8.7 22 12 22s6-2.9 6-6.5c0-3.4-2.1-5.8-3.8-7.7-.6-.7-1.2-1.4-1.6-2.3-.2 1.2-.8 2.1-1.6 2.8.5-1.9.9-4.1 1-6.3z"/></svg>
+              </div>
+            </div>
+            <button id="btn-rest-day" type="button" class="mt-3 w-full py-2 px-3 rounded-xl bg-canopy-800 hover:bg-canopy-700 text-parchment-100 text-xs font-semibold border border-canopy-600/40 transition flex items-center justify-center gap-1.5">
+              <span>🍵</span> Log Rest / Cozy Day
+            </button>
+          </div>
+
+          <!-- Golden Leaves (Reward Tokens) Card -->
+          <div class="rounded-2xl bg-canopy-950/75 border border-amberleaf-500/30 p-4 flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-xs uppercase tracking-wider text-amberleaf-400/90 font-semibold">Golden Leaves</span>
+                <div class="flex items-baseline gap-1.5 mt-1">
+                  <span id="hud-tokens" class="font-serif text-2xl sm:text-3xl font-bold text-amberleaf-400">0</span>
+                  <span class="text-xs text-canopy-200">tokens</span>
+                </div>
+              </div>
+              <div class="w-9 h-9 rounded-xl bg-amberleaf-500/20 border border-amberleaf-400/40 flex items-center justify-center text-amberleaf-400">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8Z"/></svg>
+              </div>
+            </div>
+            <p class="mt-3 text-[11px] text-canopy-200/75 leading-snug">
+              +1 leaf every <strong class="text-parchment-100">100 XP</strong> &amp; +2 on every <strong class="text-amberleaf-400">Level-Up</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 LIFE AREA STAT CARDS -->
+      <div class="mt-6 pt-5 border-t border-canopy-700/40">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-widest text-canopy-200/80">Five Realms of Your Grove</h2>
+          <span class="text-xs text-canopy-200/60">Click a realm card to filter quests</span>
+        </div>
+        <div id="life-areas-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- WHIMSICAL FOREST JOURNEY, WAYFARER WARDROBE & TWO CAT COMPANIONS -->
+    <section aria-label="Forest Journey and Wardrobe" class="wood-panel rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+        <!-- Left/Main: Scenic Illustrated Forest Journey Path (7 Cols) -->
+        <div class="lg:col-span-7 flex flex-col justify-between space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-widest text-amberleaf-400">Woodland Trail</span>
+                <span id="journey-biome-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-canopy-800 text-parchment-100 border border-canopy-600/40">Mossy Trailhead</span>
+              </div>
+              <h2 class="font-serif text-xl sm:text-2xl font-bold text-parchment-50 mt-0.5">Journey Through the Whispering Grove</h2>
+            </div>
+            <button id="btn-pet-cats" type="button" class="px-3 py-1.5 rounded-xl bg-canopy-800/90 hover:bg-canopy-700 text-parchment-100 text-xs font-semibold border border-canopy-600/40 transition flex items-center gap-1.5 shadow-sm">
+              <span>🐾</span> Pet Cats (+5 XP)
+            </button>
+          </div>
+
+          <!-- Scenic Forest Canvas SVG with Winding Path, Milestones, Wayfarer & 2 Cats -->
+          <div class="relative rounded-2xl overflow-hidden border border-canopy-700/60 bg-gradient-to-b from-[#13281E] via-[#1C3A2B] to-[#244734] shadow-inner">
+            <svg id="forest-journey-svg" viewBox="0 0 680 250" class="w-full h-56 sm:h-64 block select-none" role="img" aria-label="Whimsical forest trail showing your character and two cats walking between landmarks">
+              <defs>
+                <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#FBF1D9" stop-opacity="0.95"/>
+                  <stop offset="55%" stop-color="#E5A93B" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="#E5A93B" stop-opacity="0"/>
+                </radialGradient>
+                <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#1E3D2D"/>
+                  <stop offset="100%" stop-color="#152B20"/>
+                </linearGradient>
+                <linearGradient id="hillMid" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#284F3B"/>
+                  <stop offset="100%" stop-color="#193326"/>
+                </linearGradient>
+                <linearGradient id="meadowFront" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#336148"/>
+                  <stop offset="100%" stop-color="#1D3829"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Warm Harvest Moon & Soft Stars -->
+              <circle cx="565" cy="52" r="56" fill="url(#moonGlow)"/>
+              <circle cx="565" cy="52" r="20" fill="#FBF1D9" opacity="0.9"/>
+              <circle cx="110" cy="36" r="1.5" fill="#FBF1D9" opacity="0.6"/>
+              <circle cx="240" cy="24" r="1.8" fill="#E5A93B" opacity="0.7"/>
+              <circle cx="410" cy="32" r="1.4" fill="#FBF1D9" opacity="0.6"/>
+              <circle cx="485" cy="22" r="2" fill="#E5A93B" opacity="0.65"/>
+
+              <!-- Distant Rolling Hills & Silhouetted Pines -->
+              <path d="M0,145 Q140,95 310,135 T680,115 L680,250 L0,250 Z" fill="url(#hillBack)"/>
+              <g fill="#162E22" opacity="0.85">
+                <polygon points="55,130 70,82 85,130"/>
+                <polygon points="80,134 98,74 116,134"/>
+                <polygon points="210,126 226,78 242,126"/>
+                <polygon points="395,128 412,72 429,128"/>
+                <polygon points="615,122 633,68 651,122"/>
+              </g>
+
+              <!-- Midground Forest Slope -->
+              <path d="M0,175 Q210,130 420,168 T680,150 L680,250 L0,250 Z" fill="url(#hillMid)"/>
+
+              <!-- Foreground Mossy Meadow -->
+              <path d="M0,192 Q260,170 490,195 T680,185 L680,250 L0,250 Z" fill="url(#meadowFront)"/>
+
+              <!-- Winding Dirt & Pebble Trail -->
+              <path d="M 48 214 C 155 218, 210 184, 315 190 C 415 196, 485 216, 625 194" fill="none" stroke="#8C6D46" stroke-width="18" stroke-linecap="round" opacity="0.55"/>
+              <path id="journey-trail-path" d="M 48 214 C 155 218, 210 184, 315 190 C 415 196, 485 216, 625 194" fill="none" stroke="#DFD1B5" stroke-width="5" stroke-dasharray="8 8" stroke-linecap="round" opacity="0.8"/>
+
+              <!-- Trail Landmark Nodes (Rendered dynamically by JS) -->
+              <g id="journey-landmarks-layer"></g>
+
+              <!-- Cozy Mushrooms & Ferns -->
+              <g transform="translate(152, 218)">
+                <rect x="-2" y="-6" width="4" height="7" rx="1.5" fill="#F7F2E7"/>
+                <path d="M-8,-6 Q0,-15 8,-6 Z" fill="#C86D51"/>
+                <circle cx="-3" cy="-9" r="1.1" fill="#FDFBF7"/>
+                <circle cx="3" cy="-8.5" r="1" fill="#FDFBF7"/>
+              </g>
+              <g transform="translate(462, 216)">
+                <rect x="-2" y="-5" width="4" height="6" rx="1.5" fill="#F7F2E7"/>
+                <path d="M-7,-5 Q0,-13 7,-5 Z" fill="#D49226"/>
+              </g>
+
+              <!-- Traveling Party Group (Wayfarer + Cat 1 + Cat 2 positioned along trail by JS) -->
+              <g id="traveling-party-group" transform="translate(80, 198)"></g>
+            </svg>
+          </div>
+
+          <!-- Landmark Progress Footer -->
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-canopy-200/85 px-1">
+            <span id="journey-status-text">Exploring the Mossy Trailhead with your two feline companions.</span>
+            <span id="journey-next-milestone" class="font-semibold text-amberleaf-400">Next landmark at Level 2</span>
+          </div>
+        </div>
+
+        <!-- Right: Wayfarer Wardrobe & Two Cats Customization (5 Cols) -->
+        <div class="lg:col-span-5 rounded-2xl bg-canopy-950/75 border border-canopy-700/50 p-4 flex flex-col justify-between space-y-4">
+          <!-- Tab Switcher: Wardrobe vs. Two Cats -->
+          <div class="flex items-center justify-between gap-2 border-b border-canopy-700/50 pb-3">
+            <div class="flex items-center gap-1.5">
+              <button id="tab-wardrobe" type="button" class="px-3 py-1.5 rounded-xl bg-amberleaf-400 text-canopy-950 text-xs font-bold transition shadow-xs">
+                🧥 Wardrobe
+              </button>
+              <button id="tab-cats" type="button" class="px-3 py-1.5 rounded-xl bg-canopy-800/80 hover:bg-canopy-700 text-parchment-100 text-xs font-semibold transition">
+                🐈‍⬛ Two Cats
+              </button>
+            </div>
+            <span class="text-[11px] text-canopy-200/75">Style &amp; Companions</span>
+          </div>
+
+          <!-- WARDROBE PANEL -->
+          <div id="panel-wardrobe" class="space-y-3 flex-1 flex flex-col justify-between">
+            <!-- Character Preview + Skin/Hair Quick Pickers -->
+            <div class="flex items-center gap-3.5 bg-canopy-900/70 rounded-2xl p-3 border border-canopy-700/40">
+              <div class="w-20 h-20 rounded-2xl bg-gradient-to-b from-canopy-800 to-canopy-950 border border-canopy-600/40 flex items-center justify-center shrink-0 overflow-hidden">
+                <svg id="wardrobe-preview-svg" viewBox="0 0 80 88" class="w-18 h-20"></svg>
+              </div>
+              <div class="space-y-2 flex-1 min-w-0">
+                <div>
+                  <span class="block text-[10px] font-bold uppercase tracking-wider text-canopy-200/75 mb-1">Hair &amp; Tone</span>
+                  <div class="flex flex-wrap items-center gap-1.5" id="appearance-swatches">
+                    <!-- Rendered dynamically by JS -->
+                  </div>
+                </div>
+                <p id="equipped-summary" class="text-[11px] text-amberleaf-400 font-medium truncate">Wearing: Forest Tunic &amp; Bare Head</p>
+              </div>
+            </div>
+
+            <!-- Unlockable Outfits, Hats & Accessories Grid -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] text-canopy-200/80">
+                <span class="font-semibold uppercase tracking-wider">Outfits, Hats &amp; Gear</span>
+                <span>Unlock with Levels or Leaves</span>
+              </div>
+              <div id="wardrobe-items-grid" class="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto pr-1">
+                <!-- Rendered dynamically by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- TWO CATS PANEL -->
+          <div id="panel-cats" class="hidden space-y-3 flex-1 flex flex-col justify-between">
+            <p class="text-xs text-canopy-200/85 leading-relaxed">
+              Customize your two real-life cats so they trot right beside you across the forest trail!
+            </p>
+            <div id="cats-editor-list" class="space-y-2.5">
+              <!-- Cat 1 & Cat 2 editors rendered dynamically by JS -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- MAIN WORKSPACE: QUEST BOARD (LEFT/MAIN) + REWARD VAULT (RIGHT) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- QUEST BOARD (8 Cols on Desktop) -->
+      <section aria-label="Quest Board" class="lg:col-span-8 parchment-card rounded-3xl p-5 sm:p-6 space-y-5">
+        <!-- Board Header & Actions -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-parchment-300 pb-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="font-serif text-2xl font-bold text-canopy-950">Woodland Quest Board</h2>
+              <span id="daily-slots-badge" class="text-xs font-sans font-bold px-2.5 py-0.5 rounded-full bg-amberleaf-100 text-amberleaf-600 border border-amberleaf-400/50">Daily Quest Slots: 5 / 5</span>
+              <span id="quest-count-badge" class="text-xs font-sans font-semibold px-2.5 py-0.5 rounded-full bg-canopy-100 text-canopy-800 border border-canopy-200">0 active</span>
+            </div>
+            <p class="text-xs sm:text-sm text-canopy-700 mt-0.5">Capped at 5 focused Daily Quests so your grove stays calm &amp; motivating.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-roll-wildcard" type="button" class="px-3.5 py-2 rounded-xl bg-amberleaf-400 hover:bg-amberleaf-500 text-canopy-950 text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
+              <span>🎲</span> Roll Wildcard
+            </button>
+            <button id="btn-toggle-add-quest" type="button" class="px-3.5 py-2 rounded-xl bg-canopy-800 hover:bg-canopy-700 text-parchment-50 text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+              <span>+</span> New Quest
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Add / Edit Custom Quest Form -->
+        <form id="add-quest-form" class="hidden rounded-2xl bg-parchment-200/80 border border-parchment-300 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 id="quest-form-heading" class="font-serif font-bold text-base text-canopy-900">Create New Forest Quest</h3>
+            <button type="button" id="btn-close-quest-form" class="text-xs text-canopy-700 hover:text-canopy-950 font-semibold">Cancel</button>
+          </div>
+          <input type="hidden" id="edit-quest-id" value="" />
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-6">
+              <label class="block text-xs font-semibold text-canopy-800 mb-1">Quest Title</label>
+              <input id="new-quest-title" type="text" required placeholder="e.g., 25-min reading by the window" class="w-full px-3 py-2 rounded-xl bg-parchment-50 border border-parchment-300 text-sm text-canopy-950 focus:outline-none focus:border-canopy-600" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-semibold text-canopy-800 mb-1">Life Area</label>
+              <select id="new-quest-area" class="w-full px-3 py-2 rounded-xl bg-parchment-50 border border-parchment-300 text-sm text-canopy-950 focus:outline-none focus:border-canopy-600">
+                <option value="scholar">Scholar &amp; Lab</option>
+                <option value="vitality">Body &amp; Vitality</option>
+                <option value="maker">Maker &amp; Hearth</option>
+                <option value="sanctuary">Home &amp; Sanctuary</option>
+                <option value="play">Connection &amp; Play</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-semibold text-canopy-800 mb-1">Tier &amp; XP</label>
+              <div class="flex gap-1.5">
+                <select id="new-quest-tier" class="w-2/3 px-2 py-2 rounded-xl bg-parchment-50 border border-parchment-300 text-xs text-canopy-950 focus:outline-none focus:border-canopy-600">
+                  <option value="daily">Daily (Max 5)</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="wildcard">Wildcard</option>
+                </select>
+                <input id="new-quest-xp" type="number" min="5" max="250" step="5" value="20" class="w-1/3 px-2 py-2 rounded-xl bg-parchment-50 border border-parchment-300 text-xs font-semibold text-canopy-950 text-center focus:outline-none focus:border-canopy-600" />
+              </div>
+            </div>
+            <div class="sm:col-span-12">
+              <label class="block text-xs font-semibold text-canopy-800 mb-1">Quest Note / Description (Optional)</label>
+              <input id="new-quest-desc" type="text" placeholder="Gentle reminder or details..." class="w-full px-3 py-1.5 rounded-xl bg-parchment-50 border border-parchment-300 text-xs text-canopy-950 focus:outline-none focus:border-canopy-600" />
+            </div>
+          </div>
+
+          <!-- Swap Selector (Shown automatically if Daily slots are 5/5 when adding a new Daily Quest) -->
+          <div id="daily-swap-box" class="hidden rounded-xl bg-amberleaf-100/90 border border-amberleaf-400/60 p-3 space-y-2">
+            <p class="text-xs font-semibold text-canopy-900">
+              🌿 Your 5 Daily Quest slots are full! Choose an existing Daily Quest below to swap out, or switch this quest's tier to Weekly/Wildcard:
+            </p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <select id="swap-target-select" class="flex-1 px-3 py-1.5 rounded-xl bg-parchment-50 border border-amberleaf-500/50 text-xs font-semibold text-canopy-950 focus:outline-none">
+                <!-- Populated dynamically with the 5 daily quests -->
+              </select>
+              <button type="button" id="btn-confirm-swap" class="px-3.5 py-1.5 rounded-xl bg-amberleaf-500 hover:bg-amberleaf-600 text-parchment-50 text-xs font-bold transition shrink-0">
+                Swap &amp; Save Daily Quest
+              </button>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2">
+            <button type="submit" id="btn-submit-quest" class="px-4 py-2 rounded-xl bg-canopy-800 hover:bg-canopy-700 text-parchment-50 text-xs font-bold transition">
+              Pin Quest to Board
+            </button>
+          </div>
+        </form>
+
+        <!-- Filter Pills Row -->
+        <div class="space-y-2.5">
+          <!-- Area Filters -->
+          <div id="filter-area-pills" class="flex flex-wrap gap-1.5">
+            <!-- Rendered by JS -->
+          </div>
+          <!-- Tier Filters + Refresh Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div id="filter-tier-pills" class="flex flex-wrap gap-1.5">
+              <!-- Rendered by JS -->
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-refresh-dailies" type="button" class="px-2.5 py-1.5 rounded-lg bg-parchment-200 hover:bg-parchment-300 text-canopy-800 text-xs font-semibold transition" title="Reset completed Daily quests for a fresh day">
+                ☀️ New Day
+              </button>
+              <button id="btn-refresh-weeklies" type="button" class="px-2.5 py-1.5 rounded-lg bg-parchment-200 hover:bg-parchment-300 text-canopy-800 text-xs font-semibold transition" title="Reset completed Weekly quests">
+                🌿 New Week
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quest List Container -->
+        <div id="quest-list" class="space-y-2.5">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </section>
+
+      <!-- REWARD VAULT (4 Cols on Desktop) -->
+      <aside aria-label="Reward Vault" class="lg:col-span-4 parchment-card rounded-3xl p-5 sm:p-6 space-y-5">
+        <div class="flex items-start justify-between gap-2 border-b border-parchment-300 pb-4">
+          <div>
+            <h2 class="font-serif text-2xl font-bold text-canopy-950">Taverns &amp; Treats</h2>
+            <p class="text-xs text-canopy-700 mt-0.5">Redeem Golden Leaves for cozy real-world rewards.</p>
+          </div>
+          <button id="btn-toggle-add-reward" type="button" class="px-3 py-1.5 rounded-xl bg-canopy-100 hover:bg-canopy-200 text-canopy-900 text-xs font-bold border border-canopy-200 transition shrink-0">
+            + Reward
+          </button>
+        </div>
+
+        <!-- Add Custom Reward Form -->
+        <form id="add-reward-form" class="hidden rounded-2xl bg-parchment-200/80 border border-parchment-300 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-serif font-bold text-sm text-canopy-900">Add Custom Treat</span>
+            <button type="button" id="btn-close-reward-form" class="text-xs text-canopy-700 font-semibold">Close</button>
+          </div>
+          <input id="new-reward-title" type="text" required placeholder="e.g., Iced matcha & crochet break" class="w-full px-3 py-2 rounded-xl bg-parchment-50 border border-parchment-300 text-xs text-canopy-950 focus:outline-none focus:border-canopy-600" />
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-canopy-800 mb-0.5">Leaf Cost</label>
+              <input id="new-reward-cost" type="number" min="1" max="50" value="1" class="w-full px-2.5 py-1.5 rounded-xl bg-parchment-50 border border-parchment-300 text-xs font-semibold text-canopy-950" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-canopy-800 mb-0.5">Min Level</label>
+              <input id="new-reward-minlevel" type="number" min="1" max="50" value="1" class="w-full px-2.5 py-1.5 rounded-xl bg-parchment-50 border border-parchment-300 text-xs font-semibold text-canopy-950" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-2 rounded-xl bg-amberleaf-500 hover:bg-amberleaf-600 text-parchment-50 text-xs font-bold transition">
+            Add to Vault
+          </button>
+        </form>
+
+        <!-- Rewards List -->
+        <div id="rewards-list" class="space-y-3">
+          <!-- Populated dynamically by JS -->
+        </div>
+
+        <!-- Redeemed Loot History -->
+        <div class="pt-3 border-t border-parchment-300">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-canopy-700">Recent Loot Redeemed</h3>
+            <span id="redeemed-count" class="text-[11px] text-canopy-600">0 claimed</span>
+          </div>
+          <ul id="redeemed-history" class="space-y-1.5 max-h-40 overflow-y-auto text-xs text-canopy-800">
+            <li class="text-canopy-600/70 italic">No treats claimed yet — go earn some leaves!</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- LEVEL-UP CELEBRATION MODAL -->
+  <div id="levelup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-canopy-950/80 backdrop-blur-sm p-4">
+    <div class="parchment-card max-w-md w-full rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden border-2 border-amberleaf-400">
+      <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-amberleaf-400 to-amberleaf-600 flex items-center justify-center text-3xl shadow-md">
+        🌿
+      </div>
+      <span class="text-xs font-bold uppercase tracking-widest text-amberleaf-600">Grove Level Up!</span>
+      <h2 class="font-serif text-3xl font-bold text-canopy-950 mt-1">Level <span id="modal-new-level">2</span> Reached</h2>
+      <p id="modal-new-rank" class="text-sm font-medium text-canopy-700 mt-1">Keeper of Mossy Paths</p>
+      <div class="mt-4 p-3.5 rounded-2xl bg-amberleaf-100 border border-amberleaf-400/50 text-sm text-canopy-900">
+        You gained <strong>+2 Golden Leaves</strong> for your Tavern Vault!
+      </div>
+      <button id="btn-close-levelup" type="button" class="mt-5 w-full py-3 rounded-xl bg-canopy-800 hover:bg-canopy-700 text-parchment-50 font-bold text-sm transition shadow">
+        Continue Adventure
+      </button>
+    </div>
+  </div>
+
+  <!-- CONFIRM RESET MODAL (No browser confirm() used) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-canopy-950/80 backdrop-blur-sm p-4">
+    <div class="parchment-card max-w-sm w-full rounded-3xl p-6 text-center space-y-4">
+      <h3 class="font-serif text-xl font-bold text-canopy-950">Reset Your Grove?</h3>
+      <p class="text-xs sm:text-sm text-canopy-700">This will restore default starter quests, rewards, Level 1, and 0 XP. Consider exporting a JSON backup first!</p>
+      <div class="flex gap-2 pt-2">
+        <button id="btn-cancel-reset" type="button" class="flex-1 py-2.5 rounded-xl bg-parchment-200 hover:bg-parchment-300 text-canopy-900 text-xs font-bold">Cancel</button>
+        <button id="btn-confirm-reset" type="button" class="flex-1 py-2.5 rounded-xl bg-terracotta-600 hover:bg-terracotta-500 text-parchment-50 text-xs font-bold">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION BANNER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /**
+     * GroveQuest — Whimsical Forest Life RPG Dashboard
+     * Single-file state management, leveling math, localStorage persistence, and ambient particles.
+     */
+    (function () {
+      const STORAGE_KEY = 'grovequest_rpg_state_v2';
+      const MAX_DAILY_QUESTS = 5;
+
+      // Five Core Life Areas configuration
+      const LIFE_AREAS = {
+        scholar: {
+          id: 'scholar',
+          name: 'Scholar & Lab',
+          stat: 'INT • Research',
+          iconBg: 'bg-canopy-700/40 text-canopy-200 border-canopy-600/50',
+          badgeBg: 'bg-canopy-100 text-canopy-800 border-canopy-200',
+          barGradient: 'from-canopy-600 to-canopy-200',
+          svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>'
+        },
+        vitality: {
+          id: 'vitality',
+          name: 'Body & Vitality',
+          stat: 'VIT • Movement',
+          iconBg: 'bg-moss-600/35 text-moss-100 border-moss-500/50',
+          badgeBg: 'bg-moss-100 text-moss-600 border-moss-500/30',
+          barGradient: 'from-moss-600 to-moss-500',
+          svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>'
+        },
+        maker: {
+          id: 'maker',
+          name: 'Maker & Hearth',
+          stat: 'CRAFT • Creation',
+          iconBg: 'bg-amberleaf-500/25 text-amberleaf-400 border-amberleaf-400/50',
+          badgeBg: 'bg-amberleaf-100 text-amberleaf-600 border-amberleaf-400/40',
+          barGradient: 'from-amberleaf-600 to-amberleaf-400',
+          svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>'
+        },
+        sanctuary: {
+          id: 'sanctuary',
+          name: 'Home & Sanctuary',
+          stat: 'HOME • Order',
+          iconBg: 'bg-terracotta-500/25 text-terracotta-100 border-terracotta-500/50',
+          badgeBg: 'bg-terracotta-100 text-terracotta-600 border-terracotta-500/30',
+          barGradient: 'from-terracotta-600 to-terracotta-500',
+          svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>'
+        },
+        play: {
+          id: 'play',
+          name: 'Connection & Play',
+          stat: 'QUEST • Joy',
+          iconBg: 'bg-berry-500/25 text-berry-100 border-berry-500/50',
+          badgeBg: 'bg-berry-100 text-berry-600 border-berry-500/30',
+          barGradient: 'from-berry-600 to-berry-500',
+          svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>'
+        }
+      };
+
+      const RANK_TITLES = [
+        'Sprout of the Whispering Woods',
+        'Keeper of Mossy Paths',
+        'Forager of Golden Leaves',
+        'Warden of the Sunlit Canopy',
+        'Archdruid of the Cozy Grove',
+        'Elder Sage of the Ancient Fern'
+      ];
+
+      const WILDCARD_DECK = [
+        { title: 'Brew a cozy matcha or herbal tea & doodle for 15 mins', area: 'maker', xp: 35 },
+        { title: 'Solve a logic puzzle, chess tactic, or crossword sprint', area: 'play', xp: 30 },
+        { title: 'Try a new high-protein, high-fiber snack or recipe', area: 'vitality', xp: 40 },
+        { title: 'Mist & check LECA roots on your favorite houseplants', area: 'sanctuary', xp: 30 },
+        { title: 'Read one fascinating paper abstract or book chapter', area: 'scholar', xp: 35 },
+        { title: 'Put on a 1970s vinyl playlist & do a 10-min tidy dance', area: 'sanctuary', xp: 30 }
+      ];
+
+      // Unlockable Wardrobe Catalog (Hats, Outfits, Accessories)
+      const WARDROBE_CATALOG = [
+        // Outfits
+        { id: 'outfit_tunic', slot: 'outfit', name: 'Moss Tunic', color: '#4A775C', accent: '#C9DEC9', unlockType: 'free', cost: 0, minLevel: 1 },
+        { id: 'outfit_cloak', slot: 'outfit', name: 'Berry Cloak', color: '#A64D68', accent: '#F6E5EA', unlockType: 'level', cost: 0, minLevel: 2 },
+        { id: 'outfit_cardigan', slot: 'outfit', name: 'Cozy Knit Sweater', color: '#C86D51', accent: '#FBF1D9', unlockType: 'leaves', cost: 2, minLevel: 1 },
+        { id: 'outfit_scholar', slot: 'outfit', name: 'Archdruid Robe', color: '#264232', accent: '#E5A93B', unlockType: 'level', cost: 0, minLevel: 4 },
+        // Hats
+        { id: 'hat_none', slot: 'hat', name: 'Windblown Hair', color: 'transparent', unlockType: 'free', cost: 0, minLevel: 1 },
+        { id: 'hat_sprout', slot: 'hat', name: 'Leaf Sprout Clip', color: '#6D8A55', unlockType: 'free', cost: 0, minLevel: 1 },
+        { id: 'hat_mushroom', slot: 'hat', name: 'Toadstool Cap', color: '#C86D51', unlockType: 'leaves', cost: 2, minLevel: 1 },
+        { id: 'hat_witch', slot: 'hat', name: 'Forager Pointed Hat', color: '#355A44', unlockType: 'level', cost: 0, minLevel: 3 },
+        { id: 'hat_crown', slot: 'hat', name: 'Fern & Berry Crown', color: '#E5A93B', unlockType: 'level', cost: 0, minLevel: 5 },
+        // Accessories
+        { id: 'acc_none', slot: 'accessory', name: 'Empty Hands', color: 'transparent', unlockType: 'free', cost: 0, minLevel: 1 },
+        { id: 'acc_lantern', slot: 'accessory', name: 'Firefly Lantern', color: '#E5A93B', unlockType: 'leaves', cost: 1, minLevel: 1 },
+        { id: 'acc_book', slot: 'accessory', name: 'Botanical Tome', color: '#8A3B53', unlockType: 'level', cost: 0, minLevel: 2 },
+        { id: 'acc_yarn', slot: 'accessory', name: 'Crochet Basket', color: '#D49226', unlockType: 'leaves', cost: 2, minLevel: 1 }
+      ];
+
+      const SKIN_TONES = ['#D69A72', '#C6865E', '#E3AE88', '#F2C7A8', '#9D6648'];
+      const HAIR_COLORS = ['#181514', '#2A1D19', '#4A2E20', '#6E4229', '#8A3B53', '#B86B35'];
+
+      const CAT_COAT_PRESETS = [
+        { id: 'tuxedo', label: 'Tuxedo', body: '#23272A', patch: '#FDFBF7', eye: '#7AC74F' },
+        { id: 'orange', label: 'Ginger Tabby', body: '#D97B38', patch: '#F7C588', eye: '#6D8A55' },
+        { id: 'calico', label: 'Calico', body: '#FDFBF7', patch: '#C86D51', eye: '#E5A93B' },
+        { id: 'black', label: 'Void Kitty', body: '#1B1E21', patch: '#32373D', eye: '#E5A93B' },
+        { id: 'gray', label: 'Misty Gray', body: '#7A848D', patch: '#BCC3C9', eye: '#6D8A55' },
+        { id: 'siamese', label: 'Cream Point', body: '#EFE4D2', patch: '#594236', eye: '#5BA4CF' }
+      ];
+
+      const JOURNEY_LANDMARKS = [
+        { level: 1, name: 'Mossy Trailhead', x: 54, y: 214, icon: '🌱' },
+        { level: 2, name: 'Babbling Fern Brook', x: 185, y: 199, icon: '💧' },
+        { level: 3, name: 'Toadstool Hollow', x: 325, y: 190, icon: '🍄' },
+        { level: 4, name: 'Lantern Bridge', x: 475, y: 205, icon: '🏮' },
+        { level: 5, name: 'Sunlit Canopy Sanctuary', x: 618, y: 194, icon: '🌳' }
+      ];
+
+      // Default Initial State with Strict 5 Daily Quests
+      function getDefaultState() {
+        return {
+          characterName: 'Forest Wayfarer',
+          totalXp: 0,
+          streak: 1,
+          lastActiveDate: new Date().toISOString().slice(0, 10),
+          tokens: 1, // Start with 1 welcome leaf
+          lastTokenMilestone: 0,
+          avatar: {
+            skin: '#D69A72',
+            hair: '#181514',
+            equipped: {
+              outfit: 'outfit_tunic',
+              hat: 'hat_sprout',
+              accessory: 'acc_none'
+            },
+            unlocked: ['outfit_tunic', 'hat_none', 'hat_sprout', 'acc_none']
+          },
+          cats: [
+            { id: 'cat1', name: 'Mochi', coat: 'orange', collar: '#C86D51' },
+            { id: 'cat2', name: 'Bramble', coat: 'tuxedo', collar: '#E5A93B' }
+          ],
+          areaXp: {
+            scholar: 0,
+            vitality: 0,
+            maker: 0,
+            sanctuary: 0,
+            play: 0
+          },
+          quests: [
+            // STRICT 5 DAILY QUESTS
+            {
+              id: 'd1',
+              title: 'Cozy Reading Block',
+              description: 'Read a chapter or enjoy a quiet reading session.',
+              area: 'play',
+              tier: 'daily',
+              xp: 15,
+              completed: false
+            },
+            {
+              id: 'd2',
+              title: 'Daily Puzzle Round',
+              description: 'Play a round of chess, Murdle, Chainle, Krillion, or GeoGrid.',
+              area: 'play',
+              tier: 'daily',
+              xp: 15,
+              completed: false
+            },
+            {
+              id: 'd3',
+              title: 'Something Creative',
+              description: 'Crochet a few rows, paint, 3D print, or work on a cozy apartment craft.',
+              area: 'maker',
+              tier: 'daily',
+              xp: 20,
+              completed: false
+            },
+            {
+              id: 'd4',
+              title: 'Apartment Reset',
+              description: 'Tidy up surfaces, refresh LECA plants, or do a 15-minute home reset.',
+              area: 'sanctuary',
+              tier: 'daily',
+              xp: 15,
+              completed: false
+            },
+            {
+              id: 'd5',
+              title: 'Coursera Coursework (3x/Week Target)',
+              description: 'Complete a Coursera lesson, module, or coding/data practice session.',
+              area: 'scholar',
+              tier: 'daily',
+              xp: 25,
+              completed: false,
+              weeklyGoal: 3,
+              weeklyProgress: 0
+            },
+
+            // WEEKLY BOSS QUESTS (Separate from 5-slot daily cap)
+            {
+              id: 'w1',
+              title: 'Complete 3/3 Weekly Coursera Sessions',
+              description: 'Hit your 3x/week Coursera coursework target for a Scholar milestone bonus.',
+              area: 'scholar',
+              tier: 'weekly',
+              xp: 90,
+              completed: false
+            },
+            {
+              id: 'w2',
+              title: 'Complete 3 Weekly Runs or Movement Sessions',
+              description: 'Build aerobic endurance and strength across the week.',
+              area: 'vitality',
+              tier: 'weekly',
+              xp: 100,
+              completed: false
+            },
+            {
+              id: 'w3',
+              title: 'Finish a Craft Sub-Piece or Cozy Decor Upgrade',
+              description: 'Complete a crochet motif, painting study, or Gridfinity print.',
+              area: 'maker',
+              tier: 'weekly',
+              xp: 80,
+              completed: false
+            },
+            {
+              id: 'w4',
+              title: 'Weekly Deep Sanctuary Reset & LECA Check',
+              description: 'Fresh sheets, kitchen reset, and happy thriving houseplants.',
+              area: 'sanctuary',
+              tier: 'weekly',
+              xp: 75,
+              completed: false
+            },
+            {
+              id: 'w5',
+              title: 'Plan a Date Night, 4DX Movie, or Cozy Outing',
+              description: 'Quality adventure time with Brigham & loved ones.',
+              area: 'play',
+              tier: 'weekly',
+              xp: 85,
+              completed: false
+            },
+
+            // WILDCARD BONUS QUESTS (Separate from 5-slot daily cap)
+            {
+              id: 'wc1',
+              title: 'Brew a Cozy Specialty Drink & Sketch/Doodle',
+              description: 'Take 15 slow minutes with tea or iced matcha and a sketchbook.',
+              area: 'maker',
+              tier: 'wildcard',
+              xp: 35,
+              completed: false
+            },
+            {
+              id: 'wc2',
+              title: 'Cook a New High-Protein Recipe Experiment',
+              description: 'Try a flavorful high-protein, high-fiber meal or snack.',
+              area: 'vitality',
+              tier: 'wildcard',
+              xp: 40,
+              completed: false
+            }
+          ],
+          rewards: [
+            { id: 'r1', title: 'Specialty Matcha / Iced Latte', tier: 'Mini Treat', cost: 1, minLevel: 1 },
+            { id: 'r2', title: 'Guilt-Free Puzzle & Chess Marathon', tier: 'Mini Treat', cost: 1, minLevel: 1 },
+            { id: 'r3', title: "Pick Tonight's Movie or Show", tier: 'Mini Treat', cost: 1, minLevel: 1 },
+            { id: 'r4', title: 'Uninterrupted 2-Hour Craft & Painting Block', tier: 'Level-Up Perk', cost: 3, minLevel: 2 },
+            { id: 'r5', title: 'New Yarn Skein, Sticker Sheet, or Planner Treat', tier: 'Level-Up Perk', cost: 3, minLevel: 2 },
+            { id: 'r6', title: 'Cozy Takeout Night', tier: 'Level-Up Perk', cost: 3, minLevel: 2 },
+            { id: 'r7', title: '4DX Cinema Outing & Treats', tier: 'Major Loot', cost: 6, minLevel: 5 },
+            { id: 'r8', title: 'Wishlist Decor or Hobby Splurge', tier: 'Major Loot', cost: 6, minLevel: 5 },
+            { id: 'r9', title: 'Special Celebration Date Dinner', tier: 'Major Loot', cost: 6, minLevel: 5 }
+          ],
+          redeemedHistory: []
+        };
+      }
+
+      // Load state from localStorage safely
+      let state = (() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            const defaults = getDefaultState();
+            return {
+              ...defaults,
+              ...parsed,
+              avatar: {
+                ...defaults.avatar,
+                ...(parsed.avatar || {}),
+                equipped: { ...defaults.avatar.equipped, ...((parsed.avatar && parsed.avatar.equipped) || {}) },
+                unlocked: Array.from(new Set([...defaults.avatar.unlocked, ...((parsed.avatar && parsed.avatar.unlocked) || [])]))
+              },
+              cats: Array.isArray(parsed.cats) && parsed.cats.length === 2 ? parsed.cats : defaults.cats
+            };
+          }
+        } catch (err) {
+          console.error('Failed to read saved GroveQuest state:', err);
+        }
+        return getDefaultState();
+      })();
+
+      // UI Filter state
+      let activeAreaFilter = 'all';
+      let activeTierFilter = 'all';
+      let newlyRolledId = null;
+      let activeCompanionTab = 'wardrobe';
+
+      // Save state safely to localStorage
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Failed to save GroveQuest state:', err);
+        }
+      }
+
+      // Leveling Curve Math: XP_next = 100 + 50 * Level
+      function calculateCharacterProgress(totalXp) {
+        let level = 1;
+        let remaining = Math.max(0, totalXp);
+        let needed = 100 + 50 * level;
+
+        while (remaining >= needed) {
+          remaining -= needed;
+          level++;
+          needed = 100 + 50 * level;
+        }
+
+        const percent = Math.min(100, Math.round((remaining / needed) * 100));
+        return { level, currentXp: remaining, neededXp: needed, percent };
+      }
+
+      // Individual Life Area Leveling Math (100 XP per realm level)
+      function calculateAreaProgress(xp) {
+        const safeXp = Math.max(0, xp || 0);
+        const level = Math.floor(safeXp / 100) + 1;
+        const currentXp = safeXp % 100;
+        return { level, currentXp, neededXp: 100, percent: currentXp };
+      }
+
+      // Whimsical Toast Notification
+      function showToast(message, icon = '🌿') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const toast = document.createElement('div');
+        toast.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-canopy-900/95 text-parchment-50 border border-amberleaf-400/50 shadow-xl text-xs sm:text-sm font-medium backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0';
+        toast.innerHTML = `<span class="text-base">${icon}</span><span>${message}</span>`;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('translate-y-2', 'opacity-0');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      // Floating +XP Burst Effect
+      function spawnXpFloater(x, y, amount, color = '#E5A93B') {
+        const floater = document.createElement('div');
+        floater.className = 'xp-floater font-serif font-bold text-lg sm:text-xl';
+        floater.style.left = `${x}px`;
+        floater.style.top = `${y}px`;
+        floater.style.color = color;
+        floater.textContent = `+${amount} XP`;
+        document.body.appendChild(floater);
+        setTimeout(() => floater.remove(), 1300);
+      }
+
+      // Render Top Character HUD & Five Realms
+      function renderHUD() {
+        const prog = calculateCharacterProgress(state.totalXp);
+        document.getElementById('hud-level').textContent = prog.level;
+        document.getElementById('hud-xp-current').textContent = prog.currentXp;
+        document.getElementById('hud-xp-needed').textContent = prog.neededXp;
+        document.getElementById('hud-xp-total').textContent = state.totalXp;
+        document.getElementById('hud-xp-bar').style.width = `${prog.percent}%`;
+
+        const nameInput = document.getElementById('character-name-input');
+        if (document.activeElement !== nameInput) {
+          nameInput.value = state.characterName || 'Forest Wayfarer';
+        }
+
+        const rankIdx = Math.min(RANK_TITLES.length - 1, Math.floor((prog.level - 1) / 2));
+        document.getElementById('character-rank-title').textContent = RANK_TITLES[rankIdx];
+
+        document.getElementById('hud-streak').textContent = state.streak;
+        document.getElementById('hud-tokens').textContent = state.tokens;
+
+        // Render 5 Life Area Stat Cards
+        const grid = document.getElementById('life-areas-grid');
+        grid.innerHTML = '';
+
+        Object.values(LIFE_AREAS).forEach((area) => {
+          const areaXp = state.areaXp[area.id] || 0;
+          const areaProg = calculateAreaProgress(areaXp);
+          const isSelected = activeAreaFilter === area.id;
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `text-left rounded-2xl p-3.5 border transition flex flex-col justify-between gap-2.5 ${
+            isSelected
+              ? 'bg-canopy-800/95 border-amberleaf-400 shadow-md ring-1 ring-amberleaf-400/50'
+              : 'bg-canopy-950/75 hover:bg-canopy-900/90 border-canopy-700/50'
+          }`;
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-xl border flex items-center justify-center shrink-0 ${area.iconBg}">
+                  ${area.svg}
+                </span>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-parchment-50 truncate">${area.name}</div>
+                  <div class="text-[10px] text-canopy-200/70 font-medium">${area.stat}</div>
+                </div>
+              </div>
+              <span class="text-xs font-serif font-bold px-2 py-0.5 rounded-lg bg-canopy-900 text-amberleaf-400 border border-canopy-700/60 shrink-0">
+                Lv.${areaProg.level}
+              </span>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px] text-canopy-200/75">
+                <span>${areaProg.currentXp} / 100 XP</span>
+                <span>${areaXp} total</span>
+              </div>
+              <div class="w-full h-2 bg-canopy-950 rounded-full overflow-hidden border border-canopy-800">
+                <div class="xp-bar-fill h-full rounded-full bg-gradient-to-r ${area.barGradient}" style="width: ${areaProg.percent}%"></div>
+              </div>
+            </div>
+          `;
+
+          card.addEventListener('click', () => {
+            activeAreaFilter = activeAreaFilter === area.id ? 'all' : area.id;
+            renderHUD();
+            renderQuestBoard();
+          });
+
+          grid.appendChild(card);
+        });
+      }
+
+      // Complete or Uncomplete a Quest with XP, Streaks, Golden Leaves & Level-Up Check
+      function toggleQuestCompletion(questId, event) {
+        const quest = state.quests.find((q) => q.id === questId);
+        if (!quest) return;
+
+        const prevProg = calculateCharacterProgress(state.totalXp);
+        const today = new Date().toISOString().slice(0, 10);
+
+        if (!quest.completed) {
+          quest.completed = true;
+          state.totalXp += quest.xp;
+          state.areaXp[quest.area] = (state.areaXp[quest.area] || 0) + quest.xp;
+
+          // Increment weekly goal counter if present (e.g., Coursera 3x/week)
+          if (typeof quest.weeklyGoal === 'number') {
+            quest.weeklyProgress = Math.min(quest.weeklyGoal, (quest.weeklyProgress || 0) + 1);
+          }
+
+          // Maintain streak gently
+          if (state.lastActiveDate !== today) {
+            state.streak += 1;
+            state.lastActiveDate = today;
+          }
+
+          // Award +1 Golden Leaf for every 100 total XP milestone crossed
+          const currentMilestone = Math.floor(state.totalXp / 100);
+          if (currentMilestone > (state.lastTokenMilestone || 0)) {
+            const earned = currentMilestone - (state.lastTokenMilestone || 0);
+            state.tokens += earned;
+            state.lastTokenMilestone = currentMilestone;
+            showToast(`Milestone reached! +${earned} Golden Leaf earned!`, '🍃');
+          }
+
+          // Check Level-Up
+          const newProg = calculateCharacterProgress(state.totalXp);
+          if (newProg.level > prevProg.level) {
+            const levelsGained = newProg.level - prevProg.level;
+            state.tokens += levelsGained * 2;
+            document.getElementById('modal-new-level').textContent = newProg.level;
+            const rankIdx = Math.min(RANK_TITLES.length - 1, Math.floor((newProg.level - 1) / 2));
+            document.getElementById('modal-new-rank').textContent = RANK_TITLES[rankIdx];
+            const modal = document.getElementById('levelup-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+          }
+
+          if (event) {
+            spawnXpFloater(event.clientX || 320, event.clientY || 320, quest.xp);
+          }
+        } else {
+          // Undo completion cleanly without negative penalty
+          quest.completed = false;
+          state.totalXp = Math.max(0, state.totalXp - quest.xp);
+          state.areaXp[quest.area] = Math.max(0, (state.areaXp[quest.area] || 0) - quest.xp);
+          if (typeof quest.weeklyGoal === 'number' && (quest.weeklyProgress || 0) > 0) {
+            quest.weeklyProgress -= 1;
+          }
+        }
+
+        saveState();
+        renderAll();
+      }
+
+      // Render Woodland Quest Board & Filters
+      function renderQuestBoard() {
+        const dailyQuests = state.quests.filter((q) => q.tier === 'daily');
+        const dailyBadge = document.getElementById('daily-slots-badge');
+        dailyBadge.textContent = `Daily Quest Slots: ${dailyQuests.length} / ${MAX_DAILY_QUESTS}`;
+
+        // Render Area Filter Pills
+        const areaPills = document.getElementById('filter-area-pills');
+        areaPills.innerHTML = '';
+        const areaOptions = [{ id: 'all', name: 'All Realms' }, ...Object.values(LIFE_AREAS)];
+        areaOptions.forEach((opt) => {
+          const active = activeAreaFilter === opt.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `px-3 py-1 rounded-full text-xs font-semibold transition border ${
+            active
+              ? 'bg-canopy-800 text-parchment-50 border-canopy-800 shadow-xs'
+              : 'bg-parchment-100 hover:bg-parchment-200 text-canopy-800 border-parchment-300'
+          }`;
+          btn.textContent = opt.name;
+          btn.addEventListener('click', () => {
+            activeAreaFilter = opt.id;
+            renderHUD();
+            renderQuestBoard();
+          });
+          areaPills.appendChild(btn);
+        });
+
+        // Render Tier Filter Pills
+        const tierPills = document.getElementById('filter-tier-pills');
+        tierPills.innerHTML = '';
+        const tierOptions = [
+          { id: 'all', label: 'All Tiers' },
+          { id: 'daily', label: '☀️ Daily (5)' },
+          { id: 'weekly', label: '🌿 Weekly Boss' },
+          { id: 'wildcard', label: '🎲 Wildcard' }
+        ];
+        tierOptions.forEach((opt) => {
+          const active = activeTierFilter === opt.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+            active
+              ? 'bg-amberleaf-400 text-canopy-950 shadow-xs'
+              : 'bg-parchment-200/70 hover:bg-parchment-200 text-canopy-800'
+          }`;
+          btn.textContent = opt.label;
+          btn.addEventListener('click', () => {
+            activeTierFilter = opt.id;
+            renderQuestBoard();
+          });
+          tierPills.appendChild(btn);
+        });
+
+        // Filter quests
+        const filtered = state.quests.filter((q) => {
+          const areaMatch = activeAreaFilter === 'all' || q.area === activeAreaFilter;
+          const tierMatch = activeTierFilter === 'all' || q.tier === activeTierFilter;
+          return areaMatch && tierMatch;
+        });
+
+        const activeCount = filtered.filter((q) => !q.completed).length;
+        document.getElementById('quest-count-badge').textContent = `${activeCount} active`;
+
+        const list = document.getElementById('quest-list');
+        list.innerHTML = '';
+
+        if (filtered.length === 0) {
+          list.innerHTML = `
+            <div class="rounded-2xl border border-dashed border-parchment-300 p-8 text-center text-sm text-canopy-700">
+              No quests match this filter right now. Try switching realms or rolling a Wildcard! 🍄
+            </div>
+          `;
+          return;
+        }
+
+        const tierLabels = {
+          daily: { text: 'Daily', cls: 'bg-amberleaf-100 text-amberleaf-600 border-amberleaf-400/40' },
+          weekly: { text: 'Weekly Boss', cls: 'bg-canopy-100 text-canopy-800 border-canopy-200' },
+          wildcard: { text: 'Wildcard', cls: 'bg-berry-100 text-berry-600 border-berry-500/30' }
+        };
+
+        filtered.forEach((quest) => {
+          const area = LIFE_AREAS[quest.area] || LIFE_AREAS.play;
+          const tierMeta = tierLabels[quest.tier] || tierLabels.daily;
+
+          const card = document.createElement('div');
+          card.className = `group rounded-2xl p-3.5 sm:p-4 border transition flex items-start gap-3.5 ${
+            quest.completed
+              ? 'bg-parchment-200/55 border-parchment-300/80 opacity-75'
+              : 'bg-parchment-50 hover:bg-white border-parchment-300 shadow-xs'
+          } ${newlyRolledId === quest.id ? 'wildcard-highlight' : ''}`;
+
+          // Interactive X/3 weekly target dots (e.g., Coursera 3x/week)
+          let weeklyDotsHtml = '';
+          if (typeof quest.weeklyGoal === 'number') {
+            const current = quest.weeklyProgress || 0;
+            const dots = Array.from({ length: quest.weeklyGoal }, (_, i) => {
+              const filled = i < current;
+              return `<button type="button" data-dot-idx="${i}" class="weekly-dot-btn w-5 h-5 rounded-full border text-[10px] font-bold transition flex items-center justify-center ${
+                filled
+                  ? 'bg-canopy-700 border-canopy-700 text-parchment-50'
+                  : 'bg-parchment-100 border-canopy-600/40 text-canopy-700 hover:border-canopy-700'
+              }" title="Toggle weekly session ${i + 1} of ${quest.weeklyGoal}">${filled ? '✓' : i + 1}</button>`;
+            }).join('');
+
+            weeklyDotsHtml = `
+              <div class="mt-2 flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-semibold text-canopy-800">Weekly Target:</span>
+                <div class="flex items-center gap-1">${dots}</div>
+                <span class="text-[11px] font-bold text-canopy-700">(${current}/${quest.weeklyGoal} this week)</span>
+              </div>
+            `;
+          }
+
+          card.innerHTML = `
+            <button type="button" aria-label="Toggle quest completion" class="quest-check-btn mt-0.5 w-6 h-6 rounded-xl border-2 flex items-center justify-center shrink-0 transition ${
+              quest.completed
+                ? 'bg-moss-600 border-moss-600 text-parchment-50'
+                : 'border-canopy-600/50 hover:border-canopy-700 bg-parchment-50'
+            }">
+              ${quest.completed ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+            </button>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${tierMeta.cls}">
+                  ${tierMeta.text}
+                </span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${area.badgeBg}">
+                  ${area.name}
+                </span>
+              </div>
+              <h3 class="font-semibold text-sm sm:text-base text-canopy-950 ${quest.completed ? 'line-through text-canopy-700' : ''}">
+                ${quest.title}
+              </h3>
+              ${quest.description ? `<p class="text-xs text-canopy-700 mt-0.5 leading-relaxed">${quest.description}</p>` : ''}
+              ${weeklyDotsHtml}
+            </div>
+
+            <div class="flex flex-col items-end justify-between gap-2 shrink-0">
+              <span class="font-serif font-bold text-xs sm:text-sm px-2.5 py-1 rounded-xl bg-amberleaf-100 text-amberleaf-600 border border-amberleaf-400/40">
+                +${quest.xp} XP
+              </span>
+              <div class="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition">
+                <button type="button" class="quest-edit-btn p-1.5 rounded-lg hover:bg-parchment-200 text-canopy-700" title="Edit or Swap Quest">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                </button>
+                ${
+                  quest.tier !== 'daily'
+                    ? `<button type="button" class="quest-delete-btn p-1.5 rounded-lg hover:bg-terracotta-100 text-terracotta-600" title="Remove Quest">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                      </button>`
+                    : ''
+                }
+              </div>
+            </div>
+          `;
+
+          card.querySelector('.quest-check-btn').addEventListener('click', (e) => {
+            toggleQuestCompletion(quest.id, e);
+          });
+
+          card.querySelector('.quest-edit-btn').addEventListener('click', () => {
+            if (typeof window.openQuestFormForEdit === 'function') {
+              window.openQuestFormForEdit(quest);
+            }
+          });
+
+          const delBtn = card.querySelector('.quest-delete-btn');
+          if (delBtn) {
+            delBtn.addEventListener('click', () => {
+              state.quests = state.quests.filter((q) => q.id !== quest.id);
+              saveState();
+              renderQuestBoard();
+              showToast('Quest removed from board.', '🍂');
+            });
+          }
+
+          card.querySelectorAll('.weekly-dot-btn').forEach((dotBtn) => {
+            dotBtn.addEventListener('click', () => {
+              const idx = parseInt(dotBtn.getAttribute('data-dot-idx'), 10);
+              const current = quest.weeklyProgress || 0;
+              quest.weeklyProgress = idx + 1 === current ? idx : idx + 1;
+              saveState();
+              renderQuestBoard();
+              if (quest.weeklyProgress === quest.weeklyGoal) {
+                showToast(`Weekly target ${quest.weeklyGoal}/${quest.weeklyGoal} reached! 🎉`, '🌟');
+              }
+            });
+          });
+
+          list.appendChild(card);
+        });
+      }
+
+      // Render Taverns & Treats Reward Vault
+      function renderRewards() {
+        const prog = calculateCharacterProgress(state.totalXp);
+        const list = document.getElementById('rewards-list');
+        list.innerHTML = '';
+
+        state.rewards.forEach((reward) => {
+          const levelUnlocked = prog.level >= (reward.minLevel || 1);
+          const canAfford = state.tokens >= reward.cost;
+          const canRedeem = levelUnlocked && canAfford;
+
+          const item = document.createElement('div');
+          item.className = `rounded-2xl p-3.5 border transition flex items-center justify-between gap-3 ${
+            levelUnlocked
+              ? 'bg-parchment-50 border-parchment-300'
+              : 'bg-parchment-200/60 border-parchment-300/80 opacity-75'
+          }`;
+
+          item.innerHTML = `
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 mb-0.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amberleaf-100 text-amberleaf-600">
+                  ${reward.tier || 'Treat'}
+                </span>
+                ${
+                  !levelUnlocked
+                    ? `<span class="text-[10px] font-semibold text-canopy-700">🔒 Lv.${reward.minLevel}</span>`
+                    : ''
+                }
+              </div>
+              <h4 class="font-semibold text-xs sm:text-sm text-canopy-950 truncate">${reward.title}</h4>
+            </div>
+            <button type="button" class="redeem-reward-btn px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 ${
+              canRedeem
+                ? 'bg-amberleaf-400 hover:bg-amberleaf-500 text-canopy-950 shadow-xs'
+                : 'bg-parchment-200 text-canopy-600 cursor-not-allowed'
+            }">
+              ${reward.cost} 🍃
+            </button>
+          `;
+
+          item.querySelector('.redeem-reward-btn').addEventListener('click', () => {
+            if (!levelUnlocked) {
+              showToast(`Reach Level ${reward.minLevel} to unlock "${reward.title}"!`, '🔒');
+              return;
+            }
+            if (!canAfford) {
+              showToast(`You need ${reward.cost} Golden Leaves for this treat.`, '🍃');
+              return;
+            }
+            state.tokens -= reward.cost;
+            state.redeemedHistory.unshift({
+              title: reward.title,
+              cost: reward.cost,
+              date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+            });
+            saveState();
+            renderAll();
+            showToast(`Redeemed "${reward.title}"! Enjoy your treat!`, '🍯');
+          });
+
+          list.appendChild(item);
+        });
+
+        // Render Redeemed History
+        const historyEl = document.getElementById('redeemed-history');
+        const countEl = document.getElementById('redeemed-count');
+        countEl.textContent = `${state.redeemedHistory.length} claimed`;
+
+        if (state.redeemedHistory.length === 0) {
+          historyEl.innerHTML = '<li class="text-canopy-600/70 italic">No treats claimed yet — go earn some leaves!</li>';
+        } else {
+          historyEl.innerHTML = state.redeemedHistory
+            .slice(0, 10)
+            .map(
+              (entry) => `
+              <li class="flex items-center justify-between gap-2 py-1 border-b border-parchment-200 last:border-0">
+                <span class="truncate font-medium text-canopy-900">🍃 ${entry.title}</span>
+                <span class="text-[11px] text-canopy-600 shrink-0">${entry.date}</span>
+              </li>`
+            )
+            .join('');
+        }
+      }
+
+      function renderAll() {
+        renderHUD();
+        renderJourneyAndWardrobe();
+        renderQuestBoard();
+        renderRewards();
+      }
+
+      /**
+       * Build SVG markup for the customizable Wayfarer character
+       */
+      function buildWayfarerSvgMarkup(avatarState) {
+        const outfitItem = WARDROBE_CATALOG.find((i) => i.id === avatarState.equipped.outfit) || WARDROBE_CATALOG[0];
+        const hatItem = WARDROBE_CATALOG.find((i) => i.id === avatarState.equipped.hat) || WARDROBE_CATALOG[4];
+        const accItem = WARDROBE_CATALOG.find((i) => i.id === avatarState.equipped.accessory) || WARDROBE_CATALOG[9];
+
+        // Hat SVG variations
+        let hatSvg = '';
+        if (hatItem.id === 'hat_sprout') {
+          hatSvg = `
+            <path d="M40,22 Q40,12 46,10 Q44,18 40,22 Z" fill="#6D8A55"/>
+            <path d="M40,22 Q37,13 31,13 Q35,19 40,22 Z" fill="#8AB068"/>
+          `;
+        } else if (hatItem.id === 'hat_mushroom') {
+          hatSvg = `
+            <path d="M18,28 Q40,6 62,28 Z" fill="#C86D51"/>
+            <circle cx="31" cy="20" r="2.5" fill="#FDFBF7"/>
+            <circle cx="43" cy="17" r="3" fill="#FDFBF7"/>
+            <circle cx="51" cy="23" r="2" fill="#FDFBF7"/>
+          `;
+        } else if (hatItem.id === 'hat_witch') {
+          hatSvg = `
+            <ellipse cx="40" cy="27" rx="22" ry="4.5" fill="#264232"/>
+            <path d="M25,27 L40,5 L53,27 Z" fill="#355A44"/>
+            <rect x="29" y="23" width="22" height="3" rx="1" fill="#E5A93B"/>
+          `;
+        } else if (hatItem.id === 'hat_crown') {
+          hatSvg = `
+            <path d="M25,25 Q40,21 55,25" fill="none" stroke="#6D8A55" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="30" cy="23" r="2.3" fill="#E5A93B"/>
+            <circle cx="40" cy="22" r="2.6" fill="#C86D51"/>
+            <circle cx="50" cy="23" r="2.3" fill="#E5A93B"/>
+          `;
+        }
+
+        // Accessory SVG variations
+        let accSvg = '';
+        if (accItem.id === 'acc_lantern') {
+          accSvg = `
+            <g class="lantern-glow" transform="translate(61, 56)">
+              <line x1="0" y1="-6" x2="0" y2="2" stroke="#DFD1B5" stroke-width="1.5"/>
+              <rect x="-4" y="2" width="8" height="10" rx="2.5" fill="#E5A93B" stroke="#8C6D46" stroke-width="1.2"/>
+              <circle cx="0" cy="7" r="6" fill="#E5A93B" opacity="0.35"/>
+            </g>
+          `;
+        } else if (accItem.id === 'acc_book') {
+          accSvg = `
+            <g transform="translate(56, 54)">
+              <rect x="-5" y="-5" width="11" height="14" rx="2" fill="#8A3B53" stroke="#FBF1D9" stroke-width="1"/>
+              <line x1="-2" y1="-2" x2="3" y2="-2" stroke="#E5A93B" stroke-width="1.2"/>
+            </g>
+          `;
+        } else if (accItem.id === 'acc_yarn') {
+          accSvg = `
+            <g transform="translate(58, 58)">
+              <circle cx="0" cy="3" r="6" fill="#D49226"/>
+              <path d="M-4,1 Q0,5 4,1 M-3,5 Q1,1 4,5" fill="none" stroke="#FBF1D9" stroke-width="1"/>
+            </g>
+          `;
+        }
+
+        return `
+          <g class="avatar-bob">
+            <!-- Ground Shadow -->
+            <ellipse cx="40" cy="82" rx="14" ry="3.5" fill="#0F1C14" opacity="0.45"/>
+            <!-- Voluminous Natural Curly Back Hair -->
+            <g fill="${avatarState.hair}">
+              <circle cx="25" cy="31" r="7"/>
+              <circle cx="55" cy="31" r="7"/>
+              <circle cx="23" cy="39" r="7.5"/>
+              <circle cx="57" cy="39" r="7.5"/>
+              <circle cx="26" cy="46" r="6.5"/>
+              <circle cx="54" cy="46" r="6.5"/>
+              <circle cx="32" cy="23" r="7.5"/>
+              <circle cx="48" cy="23" r="7.5"/>
+              <circle cx="40" cy="21" r="8"/>
+            </g>
+            <!-- Slim Legs & Boots -->
+            <rect x="33" y="68" width="5" height="12" rx="2.5" fill="#4A3222"/>
+            <rect x="42" y="68" width="5" height="12" rx="2.5" fill="#4A3222"/>
+            <!-- Slimmer Fitted Outfit Tunic / Cloak -->
+            <path d="M29,46 Q40,43 51,46 L54,69 Q40,72 26,69 Z" fill="${outfitItem.color}"/>
+            <path d="M36,45 L40,55 L44,45" fill="none" stroke="${outfitItem.accent || '#FBF1D9'}" stroke-width="1.8" stroke-linecap="round"/>
+            <!-- Slim Arms -->
+            <path d="M29,48 Q23,55 26,62" fill="none" stroke="${avatarState.skin}" stroke-width="3.6" stroke-linecap="round"/>
+            <path d="M51,48 Q57,55 54,62" fill="none" stroke="${avatarState.skin}" stroke-width="3.6" stroke-linecap="round"/>
+            <!-- Neck & Head -->
+            <rect x="37.5" y="42" width="5" height="5" rx="2" fill="${avatarState.skin}"/>
+            <circle cx="40" cy="34.5" r="11.5" fill="${avatarState.skin}"/>
+            <!-- Curly Bangs / Crown Curls -->
+            <g fill="${avatarState.hair}">
+              <circle cx="30" cy="27" r="4.5"/>
+              <circle cx="35.5" cy="24.5" r="4.8"/>
+              <circle cx="41.5" cy="24.5" r="4.8"/>
+              <circle cx="47.5" cy="26.5" r="4.5"/>
+              <circle cx="28" cy="32" r="3.8"/>
+              <circle cx="52" cy="32" r="3.8"/>
+            </g>
+            <!-- Cute Eyes, Eyebrows & Warm Rosy Cheeks -->
+            <path d="M33.5,32.5 Q36,31.3 38,32.3" fill="none" stroke="${avatarState.hair}" stroke-width="1.1" stroke-linecap="round"/>
+            <path d="M42,32.3 Q44,31.3 46.5,32.5" fill="none" stroke="${avatarState.hair}" stroke-width="1.1" stroke-linecap="round"/>
+            <circle cx="36" cy="35" r="1.5" fill="#1B2620"/>
+            <circle cx="44" cy="35" r="1.5" fill="#1B2620"/>
+            <ellipse cx="33" cy="37.8" rx="2" ry="1.1" fill="#D96B5F" opacity="0.5"/>
+            <ellipse cx="47" cy="37.8" rx="2" ry="1.1" fill="#D96B5F" opacity="0.5"/>
+            <path d="M38.3,38.2 Q40,39.8 41.7,38.2" fill="none" stroke="#5C3A2E" stroke-width="1.2" stroke-linecap="round"/>
+            ${hatSvg}
+            ${accSvg}
+          </g>
+        `;
+      }
+
+      /**
+       * Build SVG markup for a companion cat
+       */
+      function buildCatSvgMarkup(cat, bobClass = 'cat-bob-1') {
+        const preset = CAT_COAT_PRESETS.find((c) => c.id === cat.coat) || CAT_COAT_PRESETS[0];
+        return `
+          <g class="${bobClass}">
+            <ellipse cx="18" cy="34" rx="10" ry="2.5" fill="#0F1C14" opacity="0.4"/>
+            <!-- Wagging Tail -->
+            <path class="cat-tail" d="M8,28 Q2,18 7,13" fill="none" stroke="${preset.body}" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- Body -->
+            <ellipse cx="18" cy="26" rx="8" ry="7" fill="${preset.body}"/>
+            <ellipse cx="20" cy="27" rx="4.5" ry="4.5" fill="${preset.patch}" opacity="0.85"/>
+            <!-- Head -->
+            <circle cx="21" cy="17" r="6.5" fill="${preset.body}"/>
+            <!-- Ears -->
+            <polygon points="15,13 16,6 20,11" fill="${preset.body}"/>
+            <polygon points="22,11 26,6 27,13" fill="${preset.body}"/>
+            <!-- Collar -->
+            <path d="M16,22 Q21,24 26,22" fill="none" stroke="${cat.collar || '#E5A93B'}" stroke-width="2" stroke-linecap="round"/>
+            <!-- Eyes & Pink Nose -->
+            <circle cx="19" cy="16.5" r="1.2" fill="${preset.eye}"/>
+            <circle cx="23.5" cy="16.5" r="1.2" fill="${preset.eye}"/>
+            <circle cx="21.3" cy="18.5" r="0.9" fill="#E88D96"/>
+          </g>
+        `;
+      }
+
+      /**
+       * Render the Whimsical Forest Journey Trail, Wardrobe & Two Cats Panel
+       */
+      function renderJourneyAndWardrobe() {
+        const prog = calculateCharacterProgress(state.totalXp);
+        const currentLevel = prog.level;
+
+        // Auto-unlock any level-gated wardrobe items reached
+        let newlyUnlocked = false;
+        WARDROBE_CATALOG.forEach((item) => {
+          if (item.unlockType === 'level' && currentLevel >= item.minLevel && !state.avatar.unlocked.includes(item.id)) {
+            state.avatar.unlocked.push(item.id);
+            newlyUnlocked = true;
+          }
+        });
+        if (newlyUnlocked) saveState();
+
+        // Update Trail Landmarks & Party Position
+        const landmarksLayer = document.getElementById('journey-landmarks-layer');
+        landmarksLayer.innerHTML = '';
+
+        JOURNEY_LANDMARKS.forEach((lm) => {
+          const reached = currentLevel >= lm.level;
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          g.setAttribute('transform', `translate(${lm.x}, ${lm.y})`);
+          g.innerHTML = `
+            <circle cx="0" cy="0" r="${reached ? 11 : 8}" fill="${reached ? '#E5A93B' : '#1E3528'}" stroke="#FBF1D9" stroke-width="2"/>
+            <text x="0" y="-16" text-anchor="middle" font-size="13">${lm.icon}</text>
+            <text x="0" y="22" text-anchor="middle" fill="${reached ? '#FBF1D9' : '#C9DEC9'}" font-size="9.5" font-weight="600" opacity="${reached ? '0.95' : '0.65'}">Lv.${lm.level}</text>
+          `;
+          landmarksLayer.appendChild(g);
+        });
+
+        // Interpolate Wayfarer + 2 Cats position along trail based on level + XP percentage
+        const levelProgressFloat = (currentLevel - 1) + (prog.percent / 100);
+        const maxStage = JOURNEY_LANDMARKS.length - 1;
+        const clampedProgress = Math.min(maxStage, Math.max(0, levelProgressFloat));
+        const stageIdx = Math.min(maxStage - 1, Math.floor(clampedProgress));
+        const stageFrac = clampedProgress - stageIdx;
+
+        const startLm = JOURNEY_LANDMARKS[stageIdx];
+        const endLm = JOURNEY_LANDMARKS[stageIdx + 1] || startLm;
+        const partyX = startLm.x + (endLm.x - startLm.x) * stageFrac;
+        const partyY = startLm.y + (endLm.y - startLm.y) * stageFrac;
+
+        const partyGroup = document.getElementById('traveling-party-group');
+        partyGroup.setAttribute('transform', `translate(${partyX - 24}, ${partyY - 56})`);
+        partyGroup.innerHTML = `
+          <g transform="scale(0.68)">
+            ${buildWayfarerSvgMarkup(state.avatar)}
+          </g>
+          <g transform="translate(36, 24) scale(0.85)">
+            ${buildCatSvgMarkup(state.cats[0], 'cat-bob-1')}
+          </g>
+          <g transform="translate(-18, 27) scale(0.8)">
+            ${buildCatSvgMarkup(state.cats[1], 'cat-bob-2')}
+          </g>
+        `;
+
+        // Update Journey Status Labels
+        const activeLandmark = [...JOURNEY_LANDMARKS].reverse().find((l) => currentLevel >= l.level) || JOURNEY_LANDMARKS[0];
+        const nextLandmark = JOURNEY_LANDMARKS.find((l) => l.level > currentLevel);
+        document.getElementById('journey-biome-badge').textContent = `${activeLandmark.icon} ${activeLandmark.name}`;
+        document.getElementById('journey-status-text').textContent = `Walking with ${state.cats[0].name} & ${state.cats[1].name} near ${activeLandmark.name}.`;
+        document.getElementById('journey-next-milestone').textContent = nextLandmark
+          ? `Next landmark: ${nextLandmark.name} (Lv.${nextLandmark.level})`
+          : 'All grove landmarks reached! ✨';
+
+        // Render Wardrobe Preview SVG & Swatches
+        document.getElementById('wardrobe-preview-svg').innerHTML = buildWayfarerSvgMarkup(state.avatar);
+        const eqOutfit = WARDROBE_CATALOG.find((i) => i.id === state.avatar.equipped.outfit);
+        const eqHat = WARDROBE_CATALOG.find((i) => i.id === state.avatar.equipped.hat);
+        document.getElementById('equipped-summary').textContent = `Wearing: ${eqOutfit ? eqOutfit.name : 'Tunic'} • ${eqHat ? eqHat.name : 'Hair'}`;
+
+        const swatchContainer = document.getElementById('appearance-swatches');
+        swatchContainer.innerHTML = '';
+        SKIN_TONES.forEach((tone) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = 'Skin tone';
+          btn.className = `w-4 h-4 rounded-full border ${state.avatar.skin === tone ? 'ring-2 ring-amberleaf-400 border-white' : 'border-canopy-600'}`;
+          btn.style.backgroundColor = tone;
+          btn.addEventListener('click', () => {
+            state.avatar.skin = tone;
+            saveState();
+            renderJourneyAndWardrobe();
+          });
+          swatchContainer.appendChild(btn);
+        });
+        const divider = document.createElement('span');
+        divider.className = 'text-canopy-600 mx-0.5 text-xs';
+        divider.textContent = '|';
+        swatchContainer.appendChild(divider);
+
+        HAIR_COLORS.forEach((hair) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = 'Hair color';
+          btn.className = `w-4 h-4 rounded-full border ${state.avatar.hair === hair ? 'ring-2 ring-amberleaf-400 border-white' : 'border-canopy-600'}`;
+          btn.style.backgroundColor = hair;
+          btn.addEventListener('click', () => {
+            state.avatar.hair = hair;
+            saveState();
+            renderJourneyAndWardrobe();
+          });
+          swatchContainer.appendChild(btn);
+        });
+
+        // Render Wardrobe Items Grid
+        const itemsGrid = document.getElementById('wardrobe-items-grid');
+        itemsGrid.innerHTML = '';
+        WARDROBE_CATALOG.forEach((item) => {
+          const isUnlocked = state.avatar.unlocked.includes(item.id);
+          const isEquipped = state.avatar.equipped[item.slot] === item.id;
+          const canBuyWithLeaves = !isUnlocked && item.unlockType === 'leaves' && state.tokens >= item.cost;
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `text-left p-2.5 rounded-xl border transition flex flex-col justify-between gap-1 ${
+            isEquipped
+              ? 'bg-canopy-800 border-amberleaf-400 text-parchment-50'
+              : isUnlocked
+              ? 'bg-canopy-900/70 hover:bg-canopy-800/80 border-canopy-700/60 text-parchment-100'
+              : 'bg-canopy-950/60 border-canopy-800/60 text-canopy-200/75'
+          }`;
+
+          let statusLabel = '';
+          if (isEquipped) {
+            statusLabel = '<span class="text-[10px] font-bold text-amberleaf-400">Equipped ✓</span>';
+          } else if (isUnlocked) {
+            statusLabel = '<span class="text-[10px] font-semibold text-canopy-200">Click to Wear</span>';
+          } else if (item.unlockType === 'level') {
+            statusLabel = `<span class="text-[10px] font-semibold text-canopy-200/70">🔒 Unlocks Lv.${item.minLevel}</span>`;
+          } else {
+            statusLabel = `<span class="text-[10px] font-bold ${canBuyWithLeaves ? 'text-amberleaf-400' : 'text-canopy-200/70'}">Unlock: ${item.cost} 🍃</span>`;
+          }
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold truncate">${item.name}</span>
+              <span class="text-[9px] uppercase tracking-wider px-1.5 py-0.2 rounded bg-canopy-950/80 text-canopy-200/70">${item.slot}</span>
+            </div>
+            <div>${statusLabel}</div>
+          `;
+
+          card.addEventListener('click', () => {
+            if (isUnlocked) {
+              state.avatar.equipped[item.slot] = item.id;
+              saveState();
+              renderJourneyAndWardrobe();
+              showToast(`Equipped ${item.name}!`, '🧥');
+            } else if (item.unlockType === 'leaves') {
+              if (state.tokens >= item.cost) {
+                state.tokens -= item.cost;
+                state.avatar.unlocked.push(item.id);
+                state.avatar.equipped[item.slot] = item.id;
+                saveState();
+                renderAll();
+                showToast(`Unlocked & equipped ${item.name}!`, '✨');
+              } else {
+                showToast(`Need ${item.cost} Golden Leaves to unlock ${item.name}.`, '🍃');
+              }
+            } else {
+              showToast(`Reach Level ${item.minLevel} on the forest trail to unlock ${item.name}!`, '🌿');
+            }
+          });
+
+          itemsGrid.appendChild(card);
+        });
+
+        // Render Two Cats Editor Panel
+        const catsList = document.getElementById('cats-editor-list');
+        catsList.innerHTML = '';
+        state.cats.forEach((cat, idx) => {
+          const box = document.createElement('div');
+          box.className = 'p-3 rounded-xl bg-canopy-900/75 border border-canopy-700/50 space-y-2';
+          box.innerHTML = `
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-xl bg-canopy-950 border border-canopy-700/50 flex items-center justify-center shrink-0">
+                <svg viewBox="0 0 36 38" class="w-9 h-9">${buildCatSvgMarkup(cat, '')}</svg>
+              </div>
+              <div class="flex-1 min-w-0">
+                <label class="block text-[10px] uppercase tracking-wider text-canopy-200/70 font-bold">Cat #${idx + 1} Name</label>
+                <input type="text" value="${cat.name}" maxlength="20" class="cat-name-input w-full bg-canopy-950/90 border border-canopy-700/60 rounded-lg px-2.5 py-1 text-xs font-bold text-parchment-50 focus:outline-none focus:border-amberleaf-400" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[10px] text-canopy-200/75 font-semibold mr-1">Coat:</span>
+              ${CAT_COAT_PRESETS.map(
+                (preset) => `
+                <button type="button" data-coat="${preset.id}" class="cat-coat-btn px-2 py-0.5 rounded-md text-[10px] font-semibold border transition ${
+                  cat.coat === preset.id
+                    ? 'bg-amberleaf-400 text-canopy-950 border-amberleaf-400'
+                    : 'bg-canopy-950/80 text-parchment-100 border-canopy-700/50 hover:border-canopy-500'
+                }">
+                  ${preset.label}
+                </button>`
+              ).join('')}
+            </div>
+          `;
+
+          box.querySelector('.cat-name-input').addEventListener('change', (e) => {
+            const cleaned = e.target.value.trim();
+            state.cats[idx].name = cleaned || (idx === 0 ? 'Mochi' : 'Bramble');
+            saveState();
+            renderJourneyAndWardrobe();
+            showToast(`${state.cats[idx].name} is ready for the trail!`, '🐾');
+          });
+
+          box.querySelectorAll('.cat-coat-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              state.cats[idx].coat = btn.getAttribute('data-coat');
+              saveState();
+              renderJourneyAndWardrobe();
+            });
+          });
+
+          catsList.appendChild(box);
+        });
+      }
+
+      // Event Listeners Setup
+      function bindEvents() {
+        // Wardrobe vs Two Cats Tab Switcher
+        const tabWardrobe = document.getElementById('tab-wardrobe');
+        const tabCats = document.getElementById('tab-cats');
+        const panelWardrobe = document.getElementById('panel-wardrobe');
+        const panelCats = document.getElementById('panel-cats');
+
+        tabWardrobe.addEventListener('click', () => {
+          activeCompanionTab = 'wardrobe';
+          tabWardrobe.className = 'px-3 py-1.5 rounded-xl bg-amberleaf-400 text-canopy-950 text-xs font-bold transition shadow-xs';
+          tabCats.className = 'px-3 py-1.5 rounded-xl bg-canopy-800/80 hover:bg-canopy-700 text-parchment-100 text-xs font-semibold transition';
+          panelWardrobe.classList.remove('hidden');
+          panelCats.classList.add('hidden');
+        });
+
+        tabCats.addEventListener('click', () => {
+          activeCompanionTab = 'cats';
+          tabCats.className = 'px-3 py-1.5 rounded-xl bg-amberleaf-400 text-canopy-950 text-xs font-bold transition shadow-xs';
+          tabWardrobe.className = 'px-3 py-1.5 rounded-xl bg-canopy-800/80 hover:bg-canopy-700 text-parchment-100 text-xs font-semibold transition';
+          panelCats.classList.remove('hidden');
+          panelWardrobe.classList.add('hidden');
+        });
+
+        // Pet Two Cats Interaction (Once per day bonus + purr toast)
+        document.getElementById('btn-pet-cats').addEventListener('click', (e) => {
+          const today = new Date().toISOString().slice(0, 10);
+          const catNames = `${state.cats[0].name} & ${state.cats[1].name}`;
+          if (state.lastPetCatsDate === today) {
+            showToast(`${catNames} purr happily beside you! 🐾`, '🐈');
+            return;
+          }
+          state.lastPetCatsDate = today;
+          state.totalXp += 5;
+          state.areaXp.play = (state.areaXp.play || 0) + 5;
+          saveState();
+          spawnXpFloater(e.clientX || 260, e.clientY || 260, 5, '#E5A93B');
+          renderAll();
+          showToast(`${catNames} purr with joy! (+5 Joy XP)`, '🐾');
+        });
+
+        // Character name edit
+        const nameInput = document.getElementById('character-name-input');
+        nameInput.addEventListener('change', (e) => {
+          const val = e.target.value.trim();
+          state.characterName = val || 'Forest Wayfarer';
+          e.target.value = state.characterName;
+          saveState();
+          showToast('Wayfarer title updated!', '🪶');
+        });
+
+        // Log Rest / Cozy Day (preserves streak without penalty + tiny cozy XP)
+        document.getElementById('btn-rest-day').addEventListener('click', (e) => {
+          const today = new Date().toISOString().slice(0, 10);
+          if (state.lastRestDate === today) {
+            showToast('Rest day already logged today — enjoy your cozy time!', '🍵');
+            return;
+          }
+          state.lastRestDate = today;
+          if (state.lastActiveDate !== today) {
+            state.streak += 1;
+            state.lastActiveDate = today;
+          }
+          state.totalXp += 10;
+          saveState();
+          spawnXpFloater(e.clientX || 200, e.clientY || 200, 10, '#C9DEC9');
+          renderAll();
+          showToast('Cozy Rest Day logged! Momentum protected (+10 XP).', '🍵');
+        });
+
+        // Roll Wildcard Quest (Separate from the 5-slot Daily Quest cap)
+        document.getElementById('btn-roll-wildcard').addEventListener('click', () => {
+          const pick = WILDCARD_DECK[Math.floor(Math.random() * WILDCARD_DECK.length)];
+          const newId = 'wc_' + Date.now();
+          state.quests.unshift({
+            id: newId,
+            title: pick.title,
+            description: 'Bonus spontaneous forest prompt (does not use a Daily Quest slot).',
+            area: pick.area,
+            tier: 'wildcard',
+            xp: pick.xp,
+            completed: false
+          });
+          newlyRolledId = newId;
+          activeTierFilter = 'all';
+          saveState();
+          renderQuestBoard();
+          showToast(`New Wildcard drawn: "${pick.title}"`, '🎲');
+          setTimeout(() => {
+            newlyRolledId = null;
+          }, 3600);
+        });
+
+        // Quest Form Helpers (Create, Edit, and 5-Daily-Slot Swap Enforcement)
+        const questForm = document.getElementById('add-quest-form');
+        const swapBox = document.getElementById('daily-swap-box');
+        const swapSelect = document.getElementById('swap-target-select');
+
+        function updateSwapBoxVisibility() {
+          const editingId = document.getElementById('edit-quest-id').value;
+          const selectedTier = document.getElementById('new-quest-tier').value;
+          const dailyQuests = state.quests.filter((q) => q.tier === 'daily');
+          const editingQuest = editingId ? state.quests.find((q) => q.id === editingId) : null;
+          const alreadyDaily = editingQuest && editingQuest.tier === 'daily';
+
+          if (selectedTier === 'daily' && dailyQuests.length >= MAX_DAILY_QUESTS && !alreadyDaily) {
+            swapSelect.innerHTML = dailyQuests
+              .map((dq) => `<option value="${dq.id}">Replace: ${dq.title} (+${dq.xp} XP)</option>`)
+              .join('');
+            swapBox.classList.remove('hidden');
+          } else {
+            swapBox.classList.add('hidden');
+          }
+        }
+
+        window.openQuestFormForEdit = function (quest) {
+          document.getElementById('quest-form-heading').textContent = 'Edit or Swap Forest Quest';
+          document.getElementById('btn-submit-quest').textContent = 'Save Changes';
+          document.getElementById('edit-quest-id').value = quest.id;
+          document.getElementById('new-quest-title').value = quest.title;
+          document.getElementById('new-quest-desc').value = quest.description || '';
+          document.getElementById('new-quest-area').value = quest.area;
+          document.getElementById('new-quest-tier').value = quest.tier;
+          document.getElementById('new-quest-xp').value = quest.xp;
+          questForm.classList.remove('hidden');
+          updateSwapBoxVisibility();
+          document.getElementById('new-quest-title').focus();
+        };
+
+        function resetQuestFormUI() {
+          questForm.reset();
+          document.getElementById('edit-quest-id').value = '';
+          document.getElementById('quest-form-heading').textContent = 'Create New Forest Quest';
+          document.getElementById('btn-submit-quest').textContent = 'Pin Quest to Board';
+          swapBox.classList.add('hidden');
+        }
+
+        document.getElementById('btn-toggle-add-quest').addEventListener('click', () => {
+          const isHidden = questForm.classList.contains('hidden');
+          resetQuestFormUI();
+          if (isHidden) {
+            questForm.classList.remove('hidden');
+            updateSwapBoxVisibility();
+            document.getElementById('new-quest-title').focus();
+          } else {
+            questForm.classList.add('hidden');
+          }
+        });
+
+        document.getElementById('btn-close-quest-form').addEventListener('click', () => {
+          resetQuestFormUI();
+          questForm.classList.add('hidden');
+        });
+
+        // Auto-adjust default XP and check 5-Daily-Slot cap when tier changes
+        document.getElementById('new-quest-tier').addEventListener('change', (e) => {
+          const xpInput = document.getElementById('new-quest-xp');
+          if (!document.getElementById('edit-quest-id').value) {
+            if (e.target.value === 'daily') xpInput.value = 20;
+            if (e.target.value === 'weekly') xpInput.value = 85;
+            if (e.target.value === 'wildcard') xpInput.value = 40;
+          }
+          updateSwapBoxVisibility();
+        });
+
+        // 1-Click Swap with an existing Daily Quest when 5/5 slots are full
+        document.getElementById('btn-confirm-swap').addEventListener('click', () => {
+          const title = document.getElementById('new-quest-title').value.trim();
+          if (!title) {
+            showToast('Enter a Quest Title before swapping!', '✍️');
+            document.getElementById('new-quest-title').focus();
+            return;
+          }
+          const targetId = swapSelect.value;
+          const targetIdx = state.quests.findIndex((q) => q.id === targetId);
+          if (targetIdx === -1) return;
+
+          const area = document.getElementById('new-quest-area').value;
+          const description = document.getElementById('new-quest-desc').value.trim();
+          const xp = Math.max(5, Math.min(500, parseInt(document.getElementById('new-quest-xp').value, 10) || 20));
+          const editingId = document.getElementById('edit-quest-id').value;
+
+          // If we were editing an existing non-daily quest and converting it to daily via swap, remove its old entry
+          if (editingId) {
+            state.quests = state.quests.filter((q) => q.id !== editingId);
+          }
+
+          const updatedIdx = state.quests.findIndex((q) => q.id === targetId);
+          const oldTitle = state.quests[updatedIdx]?.title || 'Daily Quest';
+          state.quests[updatedIdx] = {
+            id: 'd_' + Date.now(),
+            title,
+            description,
+            area,
+            tier: 'daily',
+            xp,
+            completed: false
+          };
+
+          saveState();
+          resetQuestFormUI();
+          questForm.classList.add('hidden');
+          renderQuestBoard();
+          showToast(`Swapped "${oldTitle}" for "${title}" (5/5 Daily Slots)!`, '🔄');
+        });
+
+        // Submit Custom or Edited Quest
+        questForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('new-quest-title').value.trim();
+          const description = document.getElementById('new-quest-desc').value.trim();
+          const area = document.getElementById('new-quest-area').value;
+          const tier = document.getElementById('new-quest-tier').value;
+          const xp = Math.max(5, Math.min(500, parseInt(document.getElementById('new-quest-xp').value, 10) || 20));
+          const editingId = document.getElementById('edit-quest-id').value;
+          if (!title) return;
+
+          const dailyCount = state.quests.filter((q) => q.tier === 'daily').length;
+          const existingQuest = editingId ? state.quests.find((q) => q.id === editingId) : null;
+          const isAlreadyDaily = existingQuest && existingQuest.tier === 'daily';
+
+          // Strictly enforce 5-Daily-Quest cap
+          if (tier === 'daily' && dailyCount >= MAX_DAILY_QUESTS && !isAlreadyDaily) {
+            updateSwapBoxVisibility();
+            showToast('Your 5 Daily Quest slots are full! Swap one above or pick Weekly/Wildcard.', '🌿');
+            return;
+          }
+
+          if (existingQuest) {
+            existingQuest.title = title;
+            existingQuest.description = description;
+            existingQuest.area = area;
+            existingQuest.tier = tier;
+            existingQuest.xp = xp;
+            showToast('Quest updated!', '🪶');
+          } else {
+            state.quests.unshift({
+              id: 'q_' + Date.now(),
+              title,
+              description,
+              area,
+              tier,
+              xp,
+              completed: false
+            });
+            showToast('New quest pinned to the woodland board!', '📌');
+          }
+
+          saveState();
+          resetQuestFormUI();
+          questForm.classList.add('hidden');
+          renderQuestBoard();
+        });
+
+        // Refresh Daily Quests (Resets daily checkboxes ONLY; preserves weekly X/3 progress!)
+        document.getElementById('btn-refresh-dailies').addEventListener('click', () => {
+          let count = 0;
+          state.quests.forEach((q) => {
+            if (q.tier === 'daily' && q.completed) {
+              q.completed = false;
+              count++;
+            }
+          });
+          saveState();
+          renderQuestBoard();
+          showToast(
+            count > 0
+              ? `Refreshed ${count} Daily quest(s) for a fresh day! Weekly progress preserved.`
+              : 'All 5 Daily quests are already ready!',
+            '☀️'
+          );
+        });
+
+        // Refresh Weekly Quests (Resets weekly boss quests AND weekly X/3 counters)
+        document.getElementById('btn-refresh-weeklies').addEventListener('click', () => {
+          let count = 0;
+          state.quests.forEach((q) => {
+            if (q.tier === 'weekly' && q.completed) {
+              q.completed = false;
+              count++;
+            }
+            if (typeof q.weeklyGoal === 'number' && (q.weeklyProgress || 0) > 0) {
+              q.weeklyProgress = 0;
+              count++;
+            }
+          });
+          saveState();
+          renderQuestBoard();
+          showToast(
+            count > 0
+              ? 'New Week started! Weekly quests & 3x/week counters reset.'
+              : 'Weekly quests & counters are already fresh!',
+            '🌿'
+          );
+        });
+
+        // Toggle Add Custom Reward Form
+        const rewardForm = document.getElementById('add-reward-form');
+        document.getElementById('btn-toggle-add-reward').addEventListener('click', () => {
+          rewardForm.classList.toggle('hidden');
+        });
+        document.getElementById('btn-close-reward-form').addEventListener('click', () => {
+          rewardForm.classList.add('hidden');
+        });
+
+        rewardForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('new-reward-title').value.trim();
+          const cost = Math.max(1, parseInt(document.getElementById('new-reward-cost').value, 10) || 1);
+          const minLevel = Math.max(1, parseInt(document.getElementById('new-reward-minlevel').value, 10) || 1);
+          if (!title) return;
+
+          state.rewards.push({
+            id: 'r_' + Date.now(),
+            title,
+            tier: cost >= 5 ? 'Major Loot' : cost >= 3 ? 'Level-Up Perk' : 'Mini Treat',
+            cost,
+            minLevel
+          });
+          saveState();
+          rewardForm.reset();
+          rewardForm.classList.add('hidden');
+          renderRewards();
+          showToast('New treat added to the Tavern Vault!', '🍯');
+        });
+
+        // Close Level-Up Modal
+        document.getElementById('btn-close-levelup').addEventListener('click', () => {
+          const modal = document.getElementById('levelup-modal');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        });
+
+        // Export JSON Backup
+        document.getElementById('btn-export').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `grovequest-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Grove backup downloaded!', '📜');
+        });
+
+        // Import JSON Backup
+        document.getElementById('input-import').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const imported = JSON.parse(ev.target.result);
+              if (typeof imported.totalXp === 'number' && Array.isArray(imported.quests)) {
+                state = { ...getDefaultState(), ...imported };
+                saveState();
+                renderAll();
+                showToast('Grove progress restored from backup!', '🌿');
+              } else {
+                showToast('Invalid GroveQuest backup file.', '⚠️');
+              }
+            } catch {
+              showToast('Could not parse backup file.', '⚠️');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Reset Modal Flow
+        const resetModal = document.getElementById('reset-modal');
+        document.getElementById('btn-reset-prompt').addEventListener('click', () => {
+          resetModal.classList.remove('hidden');
+          resetModal.classList.add('flex');
+        });
+        document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+          resetModal.classList.add('hidden');
+          resetModal.classList.remove('flex');
+        });
+        document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+          state = getDefaultState();
+          saveState();
+          resetModal.classList.add('hidden');
+          resetModal.classList.remove('flex');
+          renderAll();
+          showToast('Your forest grove has been freshly planted!', '🌱');
+        });
+      }
+
+      // Ambient Firefly Canvas Animation
+      function initFireflies() {
+        const canvas = document.getElementById('firefly-canvas');
+        const ctx = canvas.getContext('2d');
+        let width = (canvas.width = window.innerWidth);
+        let height = (canvas.height = window.innerHeight);
+
+        window.addEventListener('resize', () => {
+          width = canvas.width = window.innerWidth;
+          height = canvas.height = window.innerHeight;
+        });
+
+        const count = Math.min(34, Math.floor((width * height) / 38000));
+        const flies = Array.from({ length: count }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: 1.2 + Math.random() * 2.2,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: -0.15 - Math.random() * 0.25,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.015 + Math.random() * 0.02
+        }));
+
+        function animate() {
+          ctx.clearRect(0, 0, width, height);
+          for (const f of flies) {
+            f.x += f.vx + Math.sin(f.phase) * 0.15;
+            f.y += f.vy;
+            f.phase += f.speed;
+
+            if (f.y < -10) f.y = height + 10;
+            if (f.x < -10) f.x = width + 10;
+            if (f.x > width + 10) f.x = -10;
+
+            const alpha = 0.25 + 0.55 * ((Math.sin(f.phase) + 1) / 2);
+            const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 4);
+            grad.addColorStop(0, `rgba(229, 169, 59, ${alpha})`);
+            grad.addColorStop(1, 'rgba(229, 169, 59, 0)');
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r * 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          requestAnimationFrame(animate);
+        }
+        animate();
+      }
+
+      // Generate Custom Forest App Icon for iPhone Home Screen ("Add to Home Screen")
+      function generateAppleTouchIcon() {
+        try {
+          const c = document.createElement('canvas');
+          c.width = 180;
+          c.height = 180;
+          const ctx = c.getContext('2d');
+
+          // Deep forest gradient background
+          const grad = ctx.createLinearGradient(0, 0, 180, 180);
+          grad.addColorStop(0, '#264232');
+          grad.addColorStop(1, '#132119');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 180, 180);
+
+          // Warm golden moon halo
+          ctx.fillStyle = 'rgba(229, 169, 59, 0.18)';
+          ctx.beginPath();
+          ctx.arc(90, 82, 56, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Stylized pine tree emblem
+          ctx.fillStyle = '#E5A93B';
+          ctx.beginPath();
+          ctx.moveTo(90, 34);
+          ctx.lineTo(58, 82);
+          ctx.lineTo(75, 82);
+          ctx.lineTo(48, 126);
+          ctx.lineTo(132, 126);
+          ctx.lineTo(105, 82);
+          ctx.lineTo(122, 82);
+          ctx.closePath();
+          ctx.fill();
+
+          // Tree trunk
+          ctx.fillStyle = '#F7F2E7';
+          ctx.fillRect(83, 126, 14, 20);
+
+          const link = document.getElementById('apple-touch-icon-link');
+          if (link) link.href = c.toDataURL('image/png');
+        } catch (err) {
+          console.warn('Could not generate custom touch icon:', err);
+        }
+      }
+
+      // Initialize App on Window Load
+      window.onload = function () {
+        generateAppleTouchIcon();
+        bindEvents();
+        renderAll();
+        initFireflies();
+      };
+    })();
+  </script>
+</body>
+</html>
+```
+
+---
+
+### How to Turn GroveQuest Into an iPhone App (2 Easy Steps)
+
+Because iPhones save progress separately per website address, hosting your HTML file on a free static link lets you pin it straight to your Home Screen like a real app.
+
+#### Step 1: Put Your File Online for Free (Takes 30 Seconds)
+1. Download/save this code as **`index.html`** on your computer or phone.
+2. Go to **[Tiiny.host](https://tiiny.host)** or **[Netlify Drop](https://app.netlify.com/drop)** (neither requires coding):
+   * Drag and drop your `index.html` file onto the page.
+   * It will immediately give you a permanent personal link (for example, `https://grovequest.tiiny.site`).
+
+*(Tip: Bookmark or save that link! Always open GroveQuest from your Home Screen icon once added so your XP, clothes, and cats stay saved in the same place.)*
+
+#### Step 2: Add It as an "App" on Your iPhone
+1. Open your new link in **Safari** on your iPhone *(must be Safari, not Chrome, for Apple's full-screen app mode)*.
+2. Tap the **Share** button at the bottom of the screen (the square with an arrow pointing up).
+3. Scroll down and tap **Add to Home Screen**.
+4. Name it **GroveQuest** and tap **Add** in the top-right corner.
+
+You will now see the custom **GroveQuest** pine-tree app icon on your iPhone Home Screen—tapping it launches your game in full-screen app mode!
